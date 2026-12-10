@@ -186,11 +186,25 @@
     ? 'https://playwright.tiyurlab.com'
     : location.hostname === 'playground.aminhamzah.com' ? 'https://playwright.aminhamzah.com'
     : `${location.origin}/academy`;
+  const PLAYGROUND_HOME = /^playground\./i.test(location.hostname)
+    ? '/'
+    : /^(www\.)?tiyurlab\.com$/i.test(location.hostname)
+      ? 'https://playground.tiyurlab.com/'
+      : '/playground.html';
 
-  const toAcademy = (root) => root.querySelectorAll?.('a[href^="/#"], a[href="/"], a[href^="/m/"], a[href^="/cheatsheet"]').forEach((a) => a.setAttribute('href', ACADEMY + a.getAttribute('href')));
+  const isLocalAcademy = ACADEMY.endsWith('/academy');
+  const mapAcademyHref = (h) => {
+    if (!isLocalAcademy) return ACADEMY + h;
+    if (h === '/cheatsheet') return '/academy/cheatsheet.html';
+    if (h === '/mulai') return '/academy/mulai.html';
+    const m = h.match(/^\/m\/(m\d{2})$/i);
+    if (m) return `/academy/module.html?id=${m[1].toLowerCase()}`;
+    return ACADEMY + h;
+  };
+  const toAcademy = (root) => root.querySelectorAll?.('a[href^="/#"], a[href="/"], a[href^="/m/"], a[href="/cheatsheet"]').forEach((a) => a.setAttribute('href', mapAcademyHref(a.getAttribute('href'))));
   if (ACADEMY !== location.origin) {
     document.addEventListener('DOMContentLoaded', () => toAcademy(document));
-    new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && (n.matches?.('a[href^="/#"], a[href="/"], a[href^="/m/"], a[href^="/mulai"], a[href^="/cheatsheet"]') ? toAcademy(n.parentNode) : toAcademy(n))))).observe(document.documentElement, { childList: true, subtree: true });
+    new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && (n.matches?.('a[href^="/#"], a[href="/"], a[href^="/m/"], a[href="/cheatsheet"]') ? toAcademy(n.parentNode) : toAcademy(n))))).observe(document.documentElement, { childList: true, subtree: true });
   }
   const prevEl = document.currentScript.previousElementSibling;
   const nav = prevEl && prevEl.classList.contains('pg-bar') ? prevEl : null;
@@ -198,13 +212,12 @@
   const link = ([key, href, label, icon]) => `<a href="${href}"${key === cur ? ' aria-current="page"' : ''}><i class="ph ph-${icon}" aria-hidden="true"></i><span data-i18n="nav.${key}">${t('nav.' + key, label)}</span></a>`;
   if (nav) {
     nav.innerHTML = `<div class="in">
-        <a class="pg-brand" href="./"${cur === 'hub' ? ' aria-current="page"' : ''}><span class="pg-mark has-img"><img src="/assets/logo.png" alt="" width="34" height="34"></span><span class="txt" data-i18n="nav.brand">${t('nav.brand', 'Playground')}</span></a>
+        <a class="pg-brand" href="${PLAYGROUND_HOME}"${cur === 'hub' ? ' aria-current="page"' : ''}><span class="pg-mark has-img"><img src="/assets/logo.png" alt="" width="34" height="34"></span><span class="txt" data-i18n="nav.brand">${t('nav.brand', 'Playground')}</span></a>
         <div class="pg-links">${ITEMS.map(link).join('')}
         </div>
         <div class="pg-actions">
           ${langSwitchMarkup()}
-          ${modeSwitchMarkup()}
-          <a class="pg-back" href="${ACADEMY}/" data-testid="nav-academy"><i class="ph ph-graduation-cap" aria-hidden="true"></i><span class="txt" data-i18n="nav.tutorial">${t('nav.tutorial', 'Academy')}</span></a>
+          <a class="pg-back" href="${ACADEMY}/" target="_blank" rel="noopener" data-testid="nav-academy"><i class="ph ph-graduation-cap" aria-hidden="true"></i><span class="txt" data-i18n="nav.tutorial">${t('nav.tutorial', 'Academy')}</span></a>
         </div>
       </div>`;
     bindModeSwitch(nav);
@@ -217,6 +230,7 @@
     LINKS,
     openDonate,
     academy: ACADEMY,
+    playgroundHome: PLAYGROUND_HOME,
     getMode: () => root.dataset.mode,
     setMode,
     getLang: () => root.dataset.lang,

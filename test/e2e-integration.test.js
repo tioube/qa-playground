@@ -509,12 +509,10 @@ test('TASK-VAL-02: End-to-End Integration & Edge Cases Verification Suite', asyn
     assert.ok(css.includes('html[data-mode="lite"]'), 'pg.css must define Lite mode overrides');
 
     const navJs = fs.readFileSync(path.join(process.cwd(), 'public/pg-nav.js'), 'utf8');
-    assert.ok(navJs.includes('data-testid="mode-full"'), 'pg-nav.js must render Full mode toggle');
-    assert.ok(navJs.includes('data-testid="mode-lite"'), 'pg-nav.js must render Lite mode toggle');
-    assert.ok(navJs.includes('modeSwitchMarkup'), 'pg-nav.js must expose modeSwitchMarkup for top-bar integration');
+    assert.ok(!navJs.includes('${modeSwitchMarkup()}'), 'pg-nav.js must not render Full/Lite toggle in Playground subpage header');
 
     const kitJs = fs.readFileSync(path.join(process.cwd(), 'public/app-kit.js'), 'utf8');
-    assert.ok(kitJs.includes('pg.modeSwitchMarkup'), 'app-kit.js must render Full/Lite toggle inside TokoQA header');
+    assert.ok(!kitJs.includes('pg.modeSwitchMarkup'), 'app-kit.js must not render Full/Lite toggle inside TokoQA header');
 
     const htmlPages = ['index.html', 'arena.html', 'shop.html', 'mulai.html', 'api.html', 'spec.html'];
     for (const file of htmlPages) {
@@ -524,6 +522,8 @@ test('TASK-VAL-02: End-to-End Integration & Edge Cases Verification Suite', asyn
 
     const indexHtml = fs.readFileSync(path.join(process.cwd(), 'public/index.html'), 'utf8');
     assert.ok(indexHtml.includes('<html lang="en">'), 'index.html must default to English (lang="en")');
+    assert.ok(indexHtml.includes('data-testid="mode-full"'), 'index.html must render Full mode toggle');
+    assert.ok(indexHtml.includes('data-testid="mode-lite"'), 'index.html must render Lite mode toggle');
     assert.ok(indexHtml.includes('id="view-full"'), 'index.html must contain #view-full');
     assert.ok(indexHtml.includes('id="view-lite"'), 'index.html must contain #view-lite');
     assert.ok(indexHtml.includes('data-set-mode="full"'), 'index.html Lite view must provide inline link back to Full view');

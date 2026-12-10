@@ -88,6 +88,7 @@ app.get('/playground', (c) => serveAssetOrRedirect(c, '/playground.html', '/play
 app.get('/playwright', (c) => c.redirect('/academy/'));
 app.get('/academy', (c) => c.redirect('/academy/'));
 app.get('/cheatsheet', (c) => serveAssetOrRedirect(c, '/academy/cheatsheet.html', '/academy/cheatsheet.html'));
+app.get('/academy/cheatsheet', (c) => serveAssetOrRedirect(c, '/academy/cheatsheet.html', '/academy/cheatsheet.html'));
 app.get('/m/:id', (c) => {
   const id = (c.req.param('id') || 'm01').replace(/[^a-zA-Z0-9_-]/g, '');
   return serveAssetOrRedirect(c, '/academy/module.html', `/academy/module.html?id=${id}`);

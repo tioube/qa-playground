@@ -31,7 +31,7 @@
       </a>`).join('');
     // Menu pengalih: daftar aplikasi playground dari pg-nav.js (bar playground disembunyikan di halaman aplikasi).
     const pg = window.PG || { ITEMS: [], current: '' };
-    const switchItems = [['hub', './', pg.t ? pg.t('nav.hub', 'Playground home') : 'Playground home', 'flask'], ...pg.ITEMS].map(([key, href, label, icon]) =>
+    const switchItems = [['hub', pg.playgroundHome || '/playground.html', pg.t ? pg.t('nav.hub', 'Playground home') : 'Playground home', 'flask'], ...pg.ITEMS].map(([key, href, label, icon]) =>
       `<a href="${href}"${key === pg.current ? ' aria-current="page"' : ''}><i class="ph ph-${icon}" aria-hidden="true"></i><span data-i18n="nav.${key}">${esc(pg.t ? pg.t('nav.' + key, label) : label)}</span></a>`).join('');
     el.classList.add('app-header');
     el.innerHTML = `
@@ -46,7 +46,6 @@
         ${nav ? `<nav class="app-nav" aria-label="Menu ${esc(opts.app)}">${nav}</nav>` : ''}
         <span class="spacer"></span>
         ${pg.langSwitchMarkup ? pg.langSwitchMarkup() : ''}
-        ${pg.modeSwitchMarkup ? pg.modeSwitchMarkup() : ''}
         <div class="profile">
           <button type="button" class="profile-btn" aria-expanded="false" aria-controls="profile-menu">
             <span class="avatar" aria-hidden="true"></span><span class="pname" id="greeting" data-testid="greeting"></span><i class="ph ph-caret-down" aria-hidden="true"></i>

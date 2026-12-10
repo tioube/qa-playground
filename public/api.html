@@ -77,6 +77,18 @@
     #req-form .field { margin: 0; }
     textarea#body { font-family: var(--mono); font-size: 13px; min-height: 96px; }
     #req-form label.inline { margin: 0; }
+    .req-hdrs {
+      margin: 0; padding: 10px 12px; border-radius: var(--r);
+      background: var(--surface-2); border: 1px solid var(--line);
+      font-family: var(--mono); font-size: 12.5px; line-height: 1.55; color: var(--ink-2);
+    }
+    .req-hdrs .rh-title {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-family: var(--font); font-size: 12px; font-weight: 600; color: var(--muted);
+      margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em;
+    }
+    .req-hdrs code { background: none; padding: 0; font-size: 12.5px; color: var(--ink); word-break: break-all; }
+    .req-hdrs .rh-empty { color: var(--muted); font-family: var(--font); font-style: italic; }
 
     .resp { border-top: 1px solid var(--line); }
     .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); padding: 0 12px; overflow-x: auto; }
@@ -160,6 +172,7 @@
             <textarea id="body" spellcheck="false" placeholder='{"productId": 2, "qty": 1}' data-testid="body-input"></textarea>
           </div>
           <label class="inline"><input type="checkbox" id="use-token" checked data-testid="use-token-checkbox"> <span id="use-token-label">Kirim token di header Authorization</span></label>
+          <div class="req-hdrs" id="req-headers-preview" data-testid="req-headers-preview" aria-live="polite"></div>
         </form>
 
         <div class="resp">
@@ -315,16 +328,53 @@
     const DEMO_ACCOUNTS = [['customer', 'rahasia123'], ['admin', 'admin123']];
     const getToken = () => { try { return localStorage.getItem(TOKO_CONFIG.tokenKey); } catch { return null; } };
     const setToken = (t) => { try { if (t) localStorage.setItem(TOKO_CONFIG.tokenKey, t); else localStorage.removeItem(TOKO_CONFIG.tokenKey); } catch { /* ignore */ } };
+    const getAuthUser = (info) => (info ? (info.username || info.sub || info.role || '') : '');
+
+    function buildRequestHeaders() {
+      const headers = {};
+      const method = $('#method').value;
+      if (WITH_BODY.includes(method) && $('#body').value.trim()) {
+        headers['Content-Type'] = 'application/json';
+      }
+      const sendToken = $('#use-token').checked;
+      const token = getToken();
+      if (sendToken && token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+      return headers;
+    }
+
+    function renderRequestHeadersPreview() {
+      const box = $('#req-headers-preview');
+      if (!box) return;
+      const headers = buildRequestHeaders();
+      const info = getToken() && decode(getToken());
+      const user = getAuthUser(info);
+      const entries = Object.entries(headers);
+      const roleBadge = headers.Authorization && user
+        ? `<span class="chip accent" style="font-size:11px;padding:1px 8px;">${esc(ROLE_LABEL[user] || user)}</span>`
+        : `<span class="chip" style="font-size:11px;padding:1px 8px;">Tanpa token</span>`;
+      const lines = entries.length
+        ? entries.map(([k, v]) => {
+            const val = k === 'Authorization' && v.length > 44 ? `${v.slice(0, 38)}…${v.slice(-6)}` : v;
+            return `<div><strong>${esc(k)}:</strong> <code>${esc(val)}</code></div>`;
+          }).join('')
+        : '<div class="rh-empty">Tidak ada header Authorization (request dikirim tanpa token).</div>';
+      box.innerHTML = `<div class="rh-title"><span>Request Headers aktif</span>${roleBadge}</div>${lines}`;
+      if (view === 'hdr') showView('hdr');
+    }
 
     function renderAuth() {
       const t = getToken();
       const info = t && decode(t);
+      const user = getAuthUser(info);
       const expired = info && info.exp * 1000 <= Date.now();
       const opts = [['', 'Tanpa token'], ...DEMO_ACCOUNTS.map(([u]) => [u, ROLE_LABEL[u] ?? u])];
-      $('#auth-seg').innerHTML = opts.map(([u, label]) => `<button type="button" data-auth="${u}" aria-pressed="${u ? !!info && info.sub === u : !info}" data-testid="auth-btn-${u || 'none'}"><i class="ph ph-check" aria-hidden="true"></i>${esc(label)}</button>`).join('');
-      $('#auth-state').innerHTML = !info ? 'Belum login'
-        : expired ? `<span class="bad">Token ${esc(info.sub)} kedaluwarsa</span>`
-        : `Login sebagai ${esc(info.sub)}, berlaku sampai ${new Date(info.exp * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`;
+      $('#auth-seg').innerHTML = opts.map(([u, label]) => `<button type="button" data-auth="${u}" aria-pressed="${u ? !!user && user === u : !user}" data-testid="auth-btn-${u || 'none'}"><i class="ph ph-check" aria-hidden="true"></i>${esc(label)}</button>`).join('');
+      $('#auth-state').innerHTML = !user ? 'Belum login'
+        : expired ? `<span class="bad">Token ${esc(user)} kedaluwarsa</span>`
+        : `Login sebagai ${esc(user)}, berlaku sampai ${new Date(info.exp * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`;
+      renderRequestHeadersPreview();
     }
 
     $('#auth-seg').addEventListener('click', async (e) => {
@@ -337,10 +387,14 @@
         try {
           const res = await fetch(TOKO_CONFIG.login, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, password }) });
           const data = await res.json();
-          if (res.ok) setToken(data.token);
+          if (res.ok && data.token) {
+            setToken(data.token);
+            $('#use-token').checked = true;
+          }
         } catch { /* ignore */ }
-      } else if (t) {
-        setToken(null);
+      } else {
+        if (t) setToken(null);
+        $('#use-token').checked = false;
       }
       renderAuth();
       renderCode();
@@ -373,7 +427,7 @@
       $('#method').value = 'GET';
       $('#path').value = TOKO_CONFIG.defaultPath;
       $('#body').value = '';
-      $('#use-token').checked = true;
+      $('#use-token').checked = !!getToken();
       $('#op-info').hidden = true;
       syncBody();
       syncRefToggle();
@@ -397,13 +451,14 @@
       $('#path').value = fill(e.p);
       const body = bodyOverride ? fill(bodyOverride) : fill(e.b);
       $('#body').value = body ? JSON.stringify(body, null, 2) : '';
-      $('#use-token').checked = !!e.auth;
+      $('#use-token').checked = !!e.auth && !!getToken();
       $('#op-info').hidden = false;
       $('#op-summary').textContent = `${stepsOf(e.id)} · ${e.d}. Peran: ${e.roles.map(roleLabel).join(', ')}.`;
       $('#op-spec').href = `spec.html#${e.id}`;
       history.replaceState(null, '', `?op=${e.id}`);
       syncBody();
       syncRefToggle();
+      renderRequestHeadersPreview();
       renderCode();
       if (narrow.matches) setRefOpen(false);
       $('#path').focus({ preventScroll: narrow.matches });
@@ -426,7 +481,7 @@
       $('#console-title').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
     });
 
-    $('#method').addEventListener('change', () => { syncBody(); syncRefToggle(); });
+    $('#method').addEventListener('change', () => { syncBody(); syncRefToggle(); renderRequestHeadersPreview(); });
     $('#path').addEventListener('input', syncRefToggle);
 
     let view = 'resp';
@@ -513,14 +568,21 @@
       $('#resp-head').hidden = v !== 'resp';
       const out = $('#out');
       if (v === 'resp') { if (lastJson) out.innerHTML = hlJson(lastText); else out.textContent = lastText; }
-      else if (v === 'hdr') out.textContent = lastHeaders || 'Belum ada respons. Kirim request dulu untuk melihat header-nya.';
+      else if (v === 'hdr') {
+        const reqHdrs = Object.entries(buildRequestHeaders()).map(([k, val]) => `${k}: ${val}`).join('\n') || '(tidak ada header khusus)';
+        const respPart = lastHeaders || '(belum ada respons — tekan Kirim request)';
+        out.textContent = `# Request Headers\n${reqHdrs}\n\n# Response Headers\n${respPart}`;
+      }
       else {
         const src = codeFor(v);
         out.innerHTML = window.SyntaxHL ? SyntaxHL.highlight(src, v) : esc(src);
       }
     }
     document.querySelectorAll('.tabs [data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
-    ['method', 'path', 'body', 'use-token'].forEach((id) => $('#' + id).addEventListener('input', renderCode));
+    ['method', 'path', 'body', 'use-token'].forEach((id) => {
+      $('#' + id).addEventListener('input', () => { renderRequestHeadersPreview(); renderCode(); });
+      $('#' + id).addEventListener('change', () => { renderRequestHeadersPreview(); renderCode(); });
+    });
     $('#copy-btn').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText($('#out').textContent);
