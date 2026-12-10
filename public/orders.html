@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Pesanan saya — TokoQA</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="pg.css">
+  <style>
+    .orders-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); overflow: hidden; }
+    .orders-list li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 4px 18px; align-items: center; padding: 16px 22px; }
+    .orders-list .p-thumb { grid-row: span 2; border-radius: 14px; }
+    .orders-list li + li { border-top: 1px solid var(--line); }
+    .orders-list .oid { font-family: var(--mono); font-weight: 600; }
+    .orders-list .meta { color: var(--muted); font-size: 13.5px; grid-column: 2; }
+    .orders-list .side { grid-column: 3; grid-row: 1 / span 2; display: flex; gap: 12px; align-items: center; }
+    .flow-note { margin-bottom: 18px; }
+  </style>
+</head>
+<body>
+  <nav class="pg-bar" aria-label="Navigasi playground" data-current="toko"></nav>
+  <script src="pg-nav.js"></script>
+  <header id="app-header"></header>
+
+  <main class="container">
+    <div class="page-top">
+      <div><h1 id="orders-title">Pesanan saya</h1><p class="muted">Status diperbarui oleh admin toko. Pesanan yang masih Baru bisa kamu batalkan dari halaman detailnya.</p></div>
+      <button type="button" class="secondary" id="orders-refresh" data-testid="orders-refresh-btn"><i class="ph ph-arrow-clockwise" aria-hidden="true"></i>Muat ulang</button>
+    </div>
+    <div class="note flow-note"><ol class="flow" aria-label="Alur status pesanan"><li><span>Baru</span></li><li><span>Diproses</span></li><li><span>Dikirim</span></li><li><span>Selesai</span></li></ol></div>
+    <div class="list-tools">
+      <div class="field sm"><label for="status-filter">Status</label>
+        <select id="status-filter" data-testid="status-filter"><option value="">Semua status</option><option>Baru</option><option>Diproses</option><option>Dikirim</option><option>Selesai</option><option>Dibatalkan</option></select></div>
+    </div>
+    <div id="orders-box"></div>
+  </main>
+  <div class="toast" role="status" id="toast"></div>
+
+  <script src="app-kit.js"></script>
+  <script src="toko.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const { rupiah } = Kit;
+
+    async function load() {
+      const status = $('#status-filter').value;
+      const box = $('#orders-box');
+      await Kit.load(box, async () => {
+        const res = await Toko.api(`/api/orders${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+        const data = Array.isArray(res) ? res : (res?.data || res?.orders || []);
+        box.innerHTML = data.length ? `<ul class="orders-list">${data.slice().reverse().map((o) => `
+          <li data-testid="my-order-row" data-order="${o.id}">
+            ${Toko.thumb(o.items?.[0]?.productId || 0, 56)}
+            <span><a class="oid" href="order.html?id=${o.id}">${o.id}</a> <span class="muted">${o.totalQty} barang, ${rupiah(o.total)}</span></span>
+            <span class="meta">${Kit.dateTime(o.createdAt)} · ${o.shippingLabel}</span>
+            <span class="side">${Toko.chip(o.status)}<a class="btn ghost sm" href="order.html?id=${o.id}" aria-label="Lihat detail ${o.id}" data-testid="detail-link-${o.id}">Detail<i class="ph ph-caret-right" aria-hidden="true"></i></a></span>
+          </li>`).join('')}</ul>`
+          : Kit.view.empty({ icon: 'receipt', title: status ? `Tidak ada pesanan berstatus ${status}` : 'Belum ada pesanan', text: status ? 'Pilih status lain, atau tampilkan semua status.' : 'Pesanan yang kamu buat akan muncul di sini.', action: status ? undefined : { label: 'Mulai belanja', href: 'shop.html' } });
+      });
+    }
+
+    $('#status-filter').addEventListener('change', load);
+    $('#orders-refresh').addEventListener('click', load);
+    (async () => {
+      const page = await Toko.customerPage('pesanan');
+      page.header.setBadge('cart-count', (await Toko.api('/api/cart')).totalQty);
+      await load();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Checkout — TokoQA</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="pg.css">
+  <style>
+    .checkout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+    @media (max-width: 960px) { .checkout { grid-template-columns: 1fr; } }
+    .checkout > * { min-width: 0; }
+    .step-card { border-radius: var(--r-xl); padding: 24px; }
+    .step-card h2 { font-size: 20px; margin-bottom: 16px; letter-spacing: -.02em; }
+    .step-card h2:focus { outline: none; }
+    .options { border: 0; padding: 0; margin: 0 0 18px; display: grid; gap: 10px; }
+    .options legend { padding: 0; margin-bottom: 8px; }
+    .options label { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; align-items: start; margin: 0; padding: 15px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); cursor: pointer; font-weight: 400; transition: border-color .16s var(--ease), background .16s var(--ease); }
+    .options label:hover { border-color: var(--accent); }
+    .options label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+    .options strong { font-weight: 600; }
+    .options label:has(input:disabled) { opacity: .6; cursor: not-allowed; }
+    .options input { margin-top: 3px; }
+    .options .opt-sub { display: block; font-size: 13.5px; color: var(--ink-2); }
+    .pay-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (max-width: 560px) { .pay-options { grid-template-columns: 1fr; } }
+    .addr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+    @media (max-width: 560px) { .addr-grid { grid-template-columns: 1fr; } }
+    .addr-grid .full { grid-column: 1 / -1; }
+    .field-error { font-size: 13px; color: var(--bad); margin-top: 5px; }
+    .field-error:empty { display: none; }
+    [aria-invalid="true"] { border-color: var(--bad) !important; }
+    .actions { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .ship-to { font-size: 14px; color: var(--ink-2); padding: 13px 16px; border-radius: 16px; border: 1px solid var(--line); margin-bottom: 18px; display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .coupon-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    #coupon-msg { font-size: 13.5px; margin: 6px 0 0; min-height: 20px; }
+    #coupon-msg.ok { color: var(--ok); }
+    #coupon-msg.bad { color: var(--bad); }
+    .agree { margin: 4px 0 14px; }
+    .summary { position: sticky; top: 96px; }
+    .summary h2 { font-size: 18px; }
+    .sum-item { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 6px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .sum-item .p-thumb { border-radius: 10px; }
+    .sum-item small { display: block; color: var(--muted); font-size: 12.5px; }
+    .sum-line { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+    .sum-line span:first-child { color: var(--ink-2); }
+    #sum-items { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .total-row { display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; border-top: 1px solid var(--line); margin-top: 8px; font-variant-numeric: tabular-nums; }
+    .total-row strong { font-size: 26px; letter-spacing: -.03em; font-weight: 620; }
+    .sum-meta { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2); display: grid; gap: 6px; }
+    .success-card { max-width: 580px; padding: 32px; }
+    .success-icon { width: 48px; height: 48px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); display: grid; place-items: center; font-size: 26px; margin-bottom: 16px; }
+    .success-icon .ph { vertical-align: 0; }
+    .order-facts { margin: 18px 0; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <nav class="pg-bar" aria-label="Navigasi playground" data-current="toko"></nav>
+  <script src="pg-nav.js"></script>
+  <header id="app-header"></header>
+
+  <main class="container">
+    <div id="checkout-view" hidden>
+      <div class="page-top"><div><h1>Checkout</h1><p class="muted">Tiga langkah: pilih alamat, pilih pengiriman, lalu bayar.</p></div></div>
+      <ol class="stepper" id="stepper" aria-label="Langkah checkout">
+        <li data-step="1">Alamat</li><li data-step="2">Pengiriman</li><li data-step="3">Pembayaran</li>
+      </ol>
+      <div class="checkout">
+        <div>
+          <!-- Langkah 1: alamat -->
+          <section class="card step-card" id="step-1" aria-labelledby="s1-title">
+            <h2 id="s1-title" tabindex="-1">Alamat pengiriman</h2>
+            <form id="address-form" novalidate>
+              <fieldset class="options" id="addr-options" hidden></fieldset>
+              <div id="new-address">
+                <div class="addr-grid">
+                  <div class="field"><label for="a-label">Label alamat</label><input id="a-label" type="text" value="Rumah" maxlength="30" aria-describedby="e-label" data-testid="label-input"><div class="field-error" id="e-label"></div></div>
+                  <div class="field"><label for="a-recipient">Nama penerima</label><input id="a-recipient" type="text" autocomplete="name" aria-describedby="e-recipient" data-testid="recipient-input"><div class="field-error" id="e-recipient"></div></div>
+                  <div class="field"><label for="a-phone">Nomor HP</label><input id="a-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="08xxxxxxxxxx" aria-describedby="e-phone" data-testid="phone-input"><div class="field-error" id="e-phone"></div></div>
+                  <div class="field"><label for="a-city">Kota</label><input id="a-city" type="text" autocomplete="address-level2" aria-describedby="e-city" data-testid="city-input"><div class="field-error" id="e-city"></div></div>
+                  <div class="field full"><label for="a-street">Alamat jalan</label><input id="a-street" type="text" autocomplete="street-address" placeholder="Contoh: Jl. Asia Afrika No. 8" aria-describedby="e-street" data-testid="street-input"><div class="field-error" id="e-street"></div></div>
+                  <div class="field"><label for="a-postal">Kode pos</label><input id="a-postal" type="text" inputmode="numeric" maxlength="5" autocomplete="postal-code" aria-describedby="e-postalCode" data-testid="postal-input"><div class="field-error" id="e-postalCode"></div></div>
+                  <div class="field" style="align-self:end"><label class="inline"><input type="checkbox" id="a-default" data-testid="default-checkbox"> Simpan sebagai alamat utama</label></div>
+                </div>
+              </div>
+              <p class="alert" role="alert" id="err-1" data-testid="addr-error"></p>
+              <div class="actions"><a class="btn ghost" href="cart.html"><i class="ph ph-arrow-left" aria-hidden="true"></i>Kembali ke keranjang</a><button type="submit" data-testid="step1-submit">Lanjut ke pengiriman<i class="ph ph-arrow-right" aria-hidden="true"></i></button></div>
+            </form>
+          </section>
+
+          <!-- Langkah 2: pengiriman -->
+          <section class="card step-card" id="step-2" aria-labelledby="s2-title" hidden>
+            <h2 id="s2-title" tabindex="-1">Pengiriman</h2>
+            <form id="shipping-form" novalidate>
+              <div class="ship-to"><span id="ship-to-text"></span><button type="button" class="link" data-goto="1">Ubah alamat</button></div>
+              <fieldset class="options">
+                <legend>Pilih pengiriman</legend>
+                <label data-testid="shipping-reguler"><input type="radio" name="shipping" value="reguler" checked><span><strong>Reguler</strong> · Gratis<span class="opt-sub">3 sampai 5 hari kerja</span></span></label>
+                <label data-testid="shipping-express"><input type="radio" name="shipping" value="express"><span><strong>Express</strong> · Rp 25.000<span class="opt-sub">1 hari kerja. Tidak bisa bayar di tempat.</span></span></label>
+              </fieldset>
+              <div class="actions"><button type="button" class="ghost" data-goto="1"><i class="ph ph-arrow-left" aria-hidden="true"></i>Kembali</button><button type="submit" data-testid="step2-submit">Lanjut ke pembayaran<i class="ph ph-arrow-right" aria-hidden="true"></i></button></div>
+            </form>
+          </section>
+
+          <!-- Langkah 3: pembayaran -->
+          <section class="card step-card" id="step-3" aria-labelledby="s3-title" hidden>
+            <h2 id="s3-title" tabindex="-1">Pembayaran</h2>
+            <form id="payment-form" novalidate>
+              <fieldset class="options pay-options">
+                <legend>Metode pembayaran</legend>
+                <label data-testid="payment-transfer"><input type="radio" name="payment" value="transfer" checked><span>Transfer Bank</span></label>
+                <label data-testid="payment-ewallet"><input type="radio" name="payment" value="ewallet"><span>E-Wallet</span></label>
+                <label data-testid="payment-cod"><input type="radio" name="payment" value="cod" id="pay-cod"><span>COD<span class="opt-sub" id="cod-note">Bayar di tempat</span></span></label>
+              </fieldset>
+              <div class="field">
+                <label for="coupon">Kode kupon (opsional)</label>
+                <div class="coupon-row">
+                  <input id="coupon" type="text" autocapitalize="characters" spellcheck="false" placeholder="Misalnya: HEMAT10" data-testid="coupon-input">
+                  <button type="button" class="secondary" id="coupon-btn" data-testid="coupon-btn"><i class="ph ph-tag" aria-hidden="true"></i>Pakai kupon</button>
+                </div>
+                <p id="coupon-msg" role="status" data-testid="coupon-msg"></p>
+              </div>
+              <label class="inline agree"><input type="checkbox" id="agree" data-testid="agree-checkbox"> Saya setuju dengan syarat &amp; ketentuan</label>
+              <p class="alert" role="alert" id="err-3" data-testid="pay-error"></p>
+              <div class="actions"><button type="button" class="ghost" data-goto="2"><i class="ph ph-arrow-left" aria-hidden="true"></i>Kembali</button><button type="submit" data-testid="pay-btn">Bayar sekarang</button></div>
+            </form>
+          </section>
+        </div>
+
+        <aside class="card raised summary" aria-label="Ringkasan pesanan">
+          <h2>Ringkasan</h2>
+          <div id="sum-items"></div>
+          <div class="sum-line"><span>Subtotal</span><span id="sum-subtotal">Rp 0</span></div>
+          <div class="sum-line"><span>Ongkir</span><span id="sum-shipping">Gratis</span></div>
+          <div class="sum-line"><span>Diskon</span><span id="sum-discount">Rp 0</span></div>
+          <div class="total-row"><span>Total bayar</span><strong id="sum-total" data-testid="summary-total">Rp 0</strong></div>
+          <div class="sum-meta" id="sum-meta"></div>
+        </aside>
+      </div>
+    </div>
+
+    <div id="empty-view" hidden></div>
+
+    <section id="success-view" hidden>
+      <div class="card raised success-card">
+        <div class="success-icon" aria-hidden="true"><i class="ph ph-check"></i></div>
+        <h1>Pesanan berhasil!</h1>
+        <p class="muted" style="margin:0">Terima kasih. Pesananmu sudah kami catat dengan status <strong>Baru</strong>. Selama masih Baru, pesanan bisa dibatalkan dari halaman detailnya.</p>
+        <dl class="kv order-facts">
+          <dt>Nomor pesanan</dt><dd><strong data-testid="order-id"></strong></dd>
+          <dt>Total dibayar</dt><dd><strong data-testid="order-total"></strong></dd>
+          <dt>Pengiriman</dt><dd id="order-shipping"></dd>
+        </dl>
+        <div class="row"><a class="btn" id="see-order" href="orders.html" data-testid="see-order-btn">Lihat detail pesanan</a><a class="btn secondary" href="shop.html">Belanja lagi</a></div>
+      </div>
+    </section>
+  </main>
+  <div class="toast" role="status" id="toast"></div>
+
+  <script src="app-kit.js"></script>
+  <script src="toko.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => [...document.querySelectorAll(s)];
+    const { esc, rupiah } = Kit;
+    const SHIP = { reguler: { label: 'Reguler', fee: 0, eta: '3 sampai 5 hari kerja' }, express: { label: 'Express', fee: 25000, eta: '1 hari kerja' } };
+    const FIELDS = { label: '#a-label', recipient: '#a-recipient', phone: '#a-phone', street: '#a-street', city: '#a-city', postalCode: '#a-postal' };
+    let page, cart, addresses = [], addressId = null, coupon = null, step = 1;
+
+    const shipping = () => document.querySelector('input[name=shipping]:checked').value;
+    const chosenAddress = () => (addresses || []).find((a) => String(a.id) === String(addressId)) || (addresses || [])[0] || {};
+
+    function renderSummary() {
+      const fee = step >= 2 || addressId ? SHIP[shipping()].fee : 0;
+      const discount = coupon?.discount || 0;
+      const items = Array.isArray(cart?.items) ? cart.items : (Array.isArray(cart) ? cart : []);
+      const cartTotal = cart?.total ?? cart?.totalPrice ?? items.reduce((sum, i) => sum + (i.subtotal || ((i.price || i.product?.price || 0) * (i.qty || i.quantity || 1))), 0);
+
+      $('#sum-items').innerHTML = items.map((i) => {
+        const pid = i.productId ?? i.id ?? i.product?.id;
+        const name = i.name || i.product?.name || 'Produk';
+        const price = i.price ?? i.product?.price ?? 0;
+        const qty = i.qty ?? i.quantity ?? 1;
+        const subtotal = i.subtotal ?? (price * qty);
+        return `<div class="sum-item">${Toko.thumb(pid, 44)}<span>${esc(name)}<small>${qty} × ${rupiah(price)}</small></span><span>${rupiah(subtotal)}</span></div>`;
+      }).join('');
+      $('#sum-subtotal').textContent = rupiah(cartTotal);
+      $('#sum-shipping').textContent = fee ? rupiah(fee) : 'Gratis';
+      $('#sum-discount').textContent = discount ? `- ${rupiah(discount)}` : 'Rp 0';
+      $('#sum-total').textContent = rupiah(cartTotal - discount + fee);
+      const a = chosenAddress() || {};
+      const arecipient = a.recipient || a.recipientName || '';
+      const astreet = a.street || a.addressLine || '';
+      const acity = a.city || '';
+      const apostal = a.postalCode || '';
+      $('#sum-meta').innerHTML = [
+        arecipient ? `<span><strong>Dikirim ke:</strong> ${esc(arecipient)}, ${esc([astreet, `${acity} ${apostal}`].filter(Boolean).join(', '))}</span>` : '',
+        step >= 2 ? `<span><strong>Pengiriman:</strong> ${SHIP[shipping()].label} (${SHIP[shipping()].eta})</span>` : '',
+      ].join('');
+    }
+
+    function goto(n) {
+      step = n;
+      for (let i = 1; i <= 3; i++) $(`#step-${i}`).hidden = i !== n;
+      $$('#stepper li').forEach((li) => {
+        const s = Number(li.dataset.step);
+        li.classList.toggle('done', s < n);
+        if (s === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+      });
+      if (n === 2) {
+        const a = chosenAddress() || {};
+        const arecipient = a.recipient || a.recipientName || '';
+        const aphone = a.phone || '';
+        const astreet = a.street || a.addressLine || '';
+        const acity = a.city || '';
+        const apostal = a.postalCode || '';
+        $('#ship-to-text').innerHTML = `<strong>${esc(arecipient)}</strong> · ${esc(aphone)}<br>${esc([astreet, `${acity} ${apostal}`].filter(Boolean).join(', '))}`;
+      }
+      if (n === 3) {
+        const express = shipping() === 'express';
+        $('#pay-cod').disabled = express;
+        $('#cod-note').textContent = express ? 'Hanya untuk pengiriman Reguler' : 'Bayar di tempat';
+        if (express && $('#pay-cod').checked) document.querySelector('input[name=payment][value=transfer]').checked = true;
+      }
+      renderSummary();
+      $(`#s${n}-title`).focus();
+    }
+
+    // ---------- Langkah 1: alamat ----------
+    function renderAddresses() {
+      const box = $('#addr-options');
+      if (!addresses || !addresses.length) { box.hidden = true; $('#new-address').hidden = false; return; }
+      const def = addresses.find((a) => a.isDefault || a.isPrimary) || addresses[0];
+      if (!addresses.some((a) => String(a.id) === String(addressId))) addressId = def.id;
+      box.hidden = false;
+      box.innerHTML = `<legend>Pilih alamat</legend>${addresses.map((a) => {
+        const aid = a.id;
+        const alabel = a.label || (a.isDefault || a.isPrimary ? 'Utama' : 'Alamat');
+        const arecipient = a.recipient || a.recipientName || 'Penerima';
+        const aphone = a.phone || '';
+        const astreet = a.street || a.addressLine || '';
+        const acity = a.city || '';
+        const apostal = a.postalCode || '';
+        const isDef = a.isDefault || a.isPrimary;
+        return `
+        <label data-testid="address-option"><input type="radio" name="addr" value="${aid}" ${String(aid) === String(addressId) ? 'checked' : ''}>
+          <span><strong>${esc(alabel)}</strong>${isDef ? ' <span class="chip accent">Utama</span>' : ''}
+          <span class="opt-sub">${esc(arecipient)} · ${esc(aphone)}</span>
+          <span class="opt-sub">${esc([astreet, `${acity} ${apostal}`].filter(Boolean).join(', '))}</span></span></label>`;
+      }).join('')}
+        <label data-testid="new-address-option"><input type="radio" name="addr" value="new"><span><strong>Alamat baru</strong><span class="opt-sub">Isi alamat lain untuk pesanan ini</span></span></label>`;
+      $('#new-address').hidden = true;
+    }
+    $('#addr-options').addEventListener('change', (e) => {
+      if (e.target.name !== 'addr') return;
+      $('#new-address').hidden = e.target.value !== 'new';
+      if (e.target.value !== 'new') {
+        const val = e.target.value;
+        addressId = (!Number.isNaN(Number(val)) && !String(val).includes('-')) ? Number(val) : val;
+      }
+      $('#err-1').textContent = '';
+      renderSummary();
+    });
+
+    function clearFieldErrors() {
+      for (const [k, sel] of Object.entries(FIELDS)) { $(sel).removeAttribute('aria-invalid'); $(`#e-${k}`).textContent = ''; }
+    }
+    function showFieldErrors(fields) {
+      for (const [k, msg] of Object.entries(fields)) {
+        if (!FIELDS[k]) continue;
+        $(FIELDS[k]).setAttribute('aria-invalid', 'true');
+        $(`#e-${k}`).textContent = msg;
+      }
+      const first = Object.keys(fields).find((k) => FIELDS[k]);
+      if (first) $(FIELDS[first]).focus();
+    }
+    function validateNew(v) {
+      const f = {};
+      if (!v.label) f.label = 'Label wajib diisi (maks. 30 karakter), misalnya "Rumah".';
+      if (v.recipient.length < 2) f.recipient = 'Nama penerima wajib diisi (2 sampai 60 karakter).';
+      if (!/^08\d{8,11}$/.test(v.phone)) f.phone = 'Nomor HP harus diawali 08 dan berisi 10 sampai 13 digit angka.';
+      if (v.street.length < 5) f.street = 'Alamat jalan wajib diisi, minimal 5 karakter.';
+      if (v.city.length < 2) f.city = 'Kota wajib diisi.';
+      if (!/^\d{5}$/.test(v.postalCode)) f.postalCode = 'Kode pos harus 5 digit angka.';
+      return f;
+    }
+    $('#address-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('#err-1').textContent = '';
+      clearFieldErrors();
+      const useNew = !addresses || !addresses.length || document.querySelector('input[name=addr]:checked')?.value === 'new';
+      if (!useNew) return goto(2);
+      const v = Object.fromEntries(Object.entries(FIELDS).map(([k, sel]) => [k, $(sel).value.trim()]));
+      const errors = validateNew(v);
+      if (Object.keys(errors).length) {
+        showFieldErrors(errors);
+        $('#err-1').textContent = 'Lengkapi alamat pengiriman dulu. Periksa kolom yang ditandai.';
+        return;
+      }
+      try {
+        const saved = await Toko.api('/api/addresses', { method: 'POST', body: JSON.stringify({ ...v, isDefault: $('#a-default').checked }) });
+        const addrRes = await Toko.api('/api/addresses');
+        addresses = Array.isArray(addrRes) ? addrRes : (addrRes?.data || addrRes?.addresses || []);
+        addressId = saved.id || (saved.address && saved.address.id) || (saved.data && saved.data.id);
+        renderAddresses();
+        for (const sel of Object.values(FIELDS)) if (sel !== '#a-label') $(sel).value = '';
+        Kit.toast(`Alamat ${saved.label || 'baru'} disimpan`);
+        goto(2);
+      } catch (ex) {
+        if (ex.fields) showFieldErrors(ex.fields);
+        $('#err-1').textContent = ex.message;
+      }
+    });
+
+    // ---------- Langkah 2 dan 3 ----------
+    $('#shipping-form').addEventListener('change', renderSummary);
+    $('#shipping-form').addEventListener('submit', (e) => { e.preventDefault(); goto(3); });
+    document.addEventListener('click', (e) => { const b = e.target.closest('[data-goto]'); if (b) goto(Number(b.dataset.goto)); });
+
+    $('#coupon-btn').addEventListener('click', async () => {
+      const msg = $('#coupon-msg');
+      const code = $('#coupon').value.trim();
+      msg.className = '';
+      if (!code) { msg.className = 'bad'; msg.textContent = 'Isi kode kupon dulu, misalnya HEMAT10.'; return; }
+      try {
+        const res = await Toko.api('/api/coupons/apply', { method: 'POST', body: JSON.stringify({ code }) });
+        coupon = { code: res.code, discount: res.discount };
+        msg.className = 'ok';
+        msg.textContent = `Kupon ${res.code} dipakai: ${res.label}.`;
+      } catch (err) {
+        coupon = null;
+        msg.className = 'bad';
+        msg.textContent = err.message;
+      }
+      renderSummary();
+    });
+
+    $('#payment-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = $('#err-3');
+      err.textContent = '';
+      if (!$('#agree').checked) { err.textContent = 'Kamu harus menyetujui syarat & ketentuan'; return; }
+      const payment = document.querySelector('input[name=payment]:checked').value;
+      try {
+        const res = await Toko.api('/api/orders', { method: 'POST', body: JSON.stringify({ addressId, shipping: shipping(), payment, coupon: coupon?.code }) });
+        const order = res?.order || res;
+        const oid = order.id || res.id;
+        const ototal = order.total ?? res.total;
+        const sLabel = order.shippingLabel || (shipping() === 'express' ? 'Express' : 'Reguler');
+        const sEta = order.shippingEta || (shipping() === 'express' ? '1 hari kerja' : '3 sampai 5 hari kerja');
+        $('[data-testid=order-id]').textContent = oid;
+        $('[data-testid=order-total]').textContent = rupiah(ototal);
+        $('#order-shipping').textContent = `${sLabel}, ${sEta}`;
+        $('#see-order').href = `order.html?id=${oid}`;
+        page.header.setBadge('cart-count', 0);
+        $('#checkout-view').hidden = true;
+        $('#success-view').hidden = false;
+        window.scrollTo(0, 0);
+      } catch (ex) { err.textContent = ex.fields ? Object.values(ex.fields).join(' ') : ex.message; }
+    });
+
+    (async () => {
+      page = await Toko.customerPage('keranjang');
+      let addrRes = null;
+      try {
+        [cart, addrRes] = await Promise.all([Toko.api('/api/cart'), Toko.api('/api/addresses')]);
+      } catch (e) {
+        console.error('Error loading cart or addresses:', e);
+      }
+      addresses = Array.isArray(addrRes) ? addrRes : (addrRes?.data || addrRes?.addresses || []);
+      const totalQty = cart?.totalQty ?? cart?.totalItems ?? (cart?.items || []).reduce((sum, i) => sum + (i.qty || i.quantity || 1), 0);
+      page.header.setBadge('cart-count', totalQty);
+      if (!cart || !cart.items || !cart.items.length) {
+        $('#empty-view').hidden = false;
+        $('#empty-view').innerHTML = Kit.view.empty({ icon: 'shopping-cart-simple', title: 'Keranjang masih kosong', text: 'Tambahkan produk ke keranjang dulu sebelum checkout.', action: { label: 'Kembali ke katalog', href: 'shop.html' } });
+        return;
+      }
+      $('#checkout-view').hidden = false;
+      renderAddresses();
+      goto(1);
+    })();
+  </script>
+</body>
+</html>

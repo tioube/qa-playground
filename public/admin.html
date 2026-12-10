@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Dashboard admin - TokoQA</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="pg.css">
+  <style>
+    .note-role { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r); background: var(--accent-soft); color: var(--ink-2); font-size: 14px; margin-bottom: 20px; }
+    .note-role .ph { color: var(--accent-strong); font-size: 18px; margin-top: 1px; }
+    .stat-row { margin-bottom: 24px; }
+    .orders td, .orders th { white-space: nowrap; }
+    .orders td.oid { font-family: var(--mono); font-weight: 600; }
+    .orders td.num { font-variant-numeric: tabular-nums; }
+    .orders select { width: auto; min-height: 34px; padding: 4px 30px 4px 10px; }
+    .products td { vertical-align: middle; }
+    .products td.num { font-variant-numeric: tabular-nums; font-family: var(--mono); }
+    .restock { display: flex; gap: 6px; align-items: center; }
+    .restock input { width: 84px; min-height: 34px; }
+    .coupon-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 140px 170px max-content; gap: 10px; align-items: end; padding: 16px 18px; margin-bottom: 12px; }
+    @media (max-width: 900px) { .coupon-form { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 520px) { .coupon-form { grid-template-columns: 1fr; } }
+    .coupon-form .field { margin: 0; }
+    #coupon-error { margin-bottom: 12px; }
+    .coupons td { vertical-align: middle; }
+    .coupons code { font-weight: 600; }
+    .coupons .act { text-align: right; white-space: nowrap; }
+    .panel-intro { margin: 0 0 12px; max-width: 76ch; }
+  </style>
+</head>
+<body>
+  <nav class="pg-bar" aria-label="Navigasi playground" data-current="toko"></nav>
+  <script src="pg-nav.js"></script>
+  <header id="app-header"></header>
+
+  <main class="container">
+    <section id="denied-view" class="denied" hidden data-testid="denied-view">
+      <i class="ph ph-lock-key" aria-hidden="true"></i>
+      <h1>Akses ditolak</h1>
+      <p>Halaman ini khusus admin. Kamu sedang login sebagai customer, jadi silakan kembali ke toko.</p>
+      <a class="btn" href="shop.html">Kembali ke toko</a>
+    </section>
+
+    <div id="admin-view" hidden>
+      <div class="page-top">
+        <div><h1>Dashboard admin</h1><p class="muted">Proses pesanan dari semua customer, tambah stok, dan atur kupon promo. Admin tidak bisa berbelanja.</p></div>
+        <button type="button" class="secondary" id="refresh" data-testid="admin-refresh-btn"><i class="ph ph-arrow-clockwise" aria-hidden="true"></i>Muat ulang</button>
+      </div>
+      <div class="note-role"><i class="ph ph-info" aria-hidden="true"></i>
+        <span>Data di sini gabungan pesanan <strong>semua customer</strong>, termasuk pesanan dari orang lain yang sedang berlatih. Status hanya bisa maju: <strong>Baru → Diproses → Dikirim → Selesai</strong>. Pembatalan hanya untuk pesanan yang masih Baru atau Diproses.</span></div>
+      <div class="stat-row" aria-label="Ringkasan toko">
+        <div><span class="muted">Pesanan (semua customer)</span><strong data-testid="admin-total-orders">0</strong></div>
+        <div><span class="muted">Perlu diproses</span><strong data-testid="admin-pending">0</strong></div>
+        <div><span class="muted">Omzet (tanpa yang dibatalkan)</span><strong data-testid="admin-revenue">Rp 0</strong></div>
+        <div class="wide"><span class="muted">Stok menipis (5 atau kurang)</span><strong data-testid="admin-low-stock">-</strong></div>
+      </div>
+
+      <div class="app-tabs" role="tablist" aria-label="Bagian dashboard">
+        <button type="button" role="tab" id="tab-pesanan" aria-controls="panel-pesanan" data-tab="pesanan" data-testid="tab-pesanan">Pesanan</button>
+        <button type="button" role="tab" id="tab-produk" aria-controls="panel-produk" data-tab="produk" data-testid="tab-produk">Produk</button>
+        <button type="button" role="tab" id="tab-kupon" aria-controls="panel-kupon" data-tab="kupon" data-testid="tab-kupon">Kupon</button>
+      </div>
+
+      <section role="tabpanel" id="panel-pesanan" aria-labelledby="tab-pesanan">
+        <div class="list-tools">
+          <div class="field"><label for="order-search">Cari pesanan</label>
+            <div class="search-wrap"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input id="order-search" type="search" placeholder="Nomor pesanan, username, atau nama penerima" autocomplete="off" data-testid="order-search-input"></div></div>
+          <div class="field sm"><label for="status-filter">Filter status</label>
+            <select id="status-filter" data-testid="admin-status-filter"><option value="">Semua status</option><option>Baru</option><option>Diproses</option><option>Dikirim</option><option>Selesai</option><option>Dibatalkan</option></select></div>
+        </div>
+        <div id="orders-box"></div>
+        <div id="orders-pager"></div>
+      </section>
+
+      <section role="tabpanel" id="panel-produk" aria-labelledby="tab-produk" hidden>
+        <p class="panel-intro muted">Stok hanya bisa ditambah (1 sampai 100 sekali restock, maksimal 999). Harga dikunci karena data produk dipakai bersama semua orang. Stok kembali ke angka awal setiap jam.</p>
+        <div id="products-box"></div>
+      </section>
+
+      <section role="tabpanel" id="panel-kupon" aria-labelledby="tab-kupon" hidden>
+        <p class="panel-intro muted">Kupon buatan admin langsung bisa dipakai customer saat checkout. Kupon bawaan sistem hanya bisa dilihat.</p>
+        <form class="card coupon-form" id="coupon-form" novalidate data-testid="create-coupon-form">
+          <div class="field"><label for="coupon-code">Kode kupon</label><input id="coupon-code" type="text" placeholder="contoh: GAJIAN25" autocomplete="off" autocapitalize="characters" spellcheck="false" data-testid="coupon-code-input"></div>
+          <div class="field"><label for="coupon-type">Jenis</label><select id="coupon-type" data-testid="coupon-type-select"><option value="percent">Diskon persen</option><option value="fixed">Potongan nominal</option></select></div>
+          <div class="field"><label for="coupon-value">Nilai</label><input id="coupon-value" type="number" inputmode="numeric" placeholder="25" data-testid="coupon-value-input"></div>
+          <div class="field"><label for="coupon-min">Minimal belanja</label><input id="coupon-min" type="number" inputmode="numeric" placeholder="0" data-testid="coupon-min-input"></div>
+          <button type="submit" data-testid="coupon-submit-btn"><i class="ph ph-ticket" aria-hidden="true"></i>Tambah kupon</button>
+        </form>
+        <p id="coupon-error" class="alert" role="alert" data-testid="coupon-error"></p>
+        <div id="coupons-box"></div>
+        <div id="coupons-pager"></div>
+      </section>
+    </div>
+  </main>
+  <div class="toast" role="status" id="toast"></div>
+
+  <script src="app-kit.js"></script>
+  <script src="toko.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const { esc, rupiah } = Kit;
+    let orderPage = 1, couponPage = 1, coupons = [], products = [];
+    const PAGE_SIZE = 10;
+
+    // ---------- Tab (bisa dibuka langsung lewat #pesanan, #produk, #kupon) ----------
+    function showTab(name, focus = false, updateHash = true) {
+      for (const t of ['pesanan', 'produk', 'kupon']) {
+        const on = t === name;
+        const tab = $(`#tab-${t}`);
+        tab.setAttribute('aria-selected', String(on));
+        tab.tabIndex = on ? 0 : -1;
+        $(`#panel-${t}`).hidden = !on;
+        if (on && focus) tab.focus();
+      }
+      if (updateHash) history.replaceState(null, '', `#${name}`);
+    }
+    document.querySelector('[role=tablist]').addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (t) showTab(t.dataset.tab); });
+    document.querySelector('[role=tablist]').addEventListener('keydown', (e) => {
+      const order = ['pesanan', 'produk', 'kupon'];
+      const i = order.indexOf(e.target.dataset.tab);
+      if (e.key === 'ArrowRight') showTab(order[(i + 1) % 3], true);
+      if (e.key === 'ArrowLeft') showTab(order[(i + 2) % 3], true);
+    });
+
+    // ---------- Ringkasan ----------
+    async function loadSummary() {
+      const s = await Toko.api('/api/admin/summary');
+      $('[data-testid=admin-total-orders]').textContent = s.totalOrders;
+      $('[data-testid=admin-pending]').textContent = s.byStatus.Baru;
+      $('[data-testid=admin-revenue]').textContent = rupiah(s.revenue);
+      $('[data-testid=admin-low-stock]').textContent = s.lowStock.map((p) => `${p.name} (${p.stock})`).join(', ') || 'Tidak ada';
+    }
+
+    // ---------- Pesanan ----------
+    async function loadOrders() {
+      const status = $('#status-filter').value;
+      const q = $('#order-search').value.trim();
+      const params = new URLSearchParams({ page: orderPage, limit: PAGE_SIZE });
+      if (status) params.set('status', status);
+      if (q) params.set('q', q);
+      const box = $('#orders-box');
+      await Kit.load(box, async () => {
+        const res = await Toko.api(`/api/admin/orders?${params}`);
+        if (res.page > res.totalPages && res.total) { orderPage = res.totalPages; return loadOrders(); }
+        if (!res.data.length) {
+          box.innerHTML = Kit.view.empty({ icon: 'tray', title: q || status ? 'Tidak ada pesanan yang cocok' : 'Belum ada pesanan', text: q || status ? 'Coba kata kunci atau status lain.' : 'Login sebagai customer dan checkout dulu, atau buat pesanan lewat API Lab.' });
+        } else {
+          box.innerHTML = `<div class="table-wrap"><table class="orders"><thead><tr><th>No. pesanan</th><th>Customer</th><th>Waktu</th><th>Total</th><th>Status</th><th><span class="sr-only">Aksi</span></th></tr></thead><tbody>${res.data.map((o) => {
+            const next = Toko.nextStatuses(o.status);
+            return `<tr data-testid="admin-order-row" data-order="${o.id}">
+              <td class="oid">${o.id}</td><td>${esc(o.username)}<br><span class="muted">${esc(o.name)}</span></td>
+              <td>${new Date(o.createdAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
+              <td class="num">${rupiah(o.total)}</td>
+              <td><select aria-label="Status pesanan ${o.id}" data-id="${o.id}" data-testid="status-select-${o.id}" ${next.length ? '' : 'disabled'}>
+                ${Toko.STATUSES.map((s) => `<option ${s === o.status ? 'selected' : ''} ${s === o.status || next.includes(s) ? '' : 'disabled'}>${s}</option>`).join('')}</select></td>
+              <td><a class="btn ghost sm" href="admin-order.html?id=${o.id}" aria-label="Detail ${o.id}" data-testid="admin-detail-${o.id}">Detail<i class="ph ph-caret-right" aria-hidden="true"></i></a></td>
+            </tr>`;
+          }).join('')}</tbody></table></div>`;
+        }
+        Kit.pager($('#orders-pager'), { page: res.page, totalPages: res.totalPages, total: res.total, label: 'pesanan', onPage: (p) => { orderPage = p; loadOrders(); } });
+      });
+    }
+    $('#orders-box').addEventListener('change', async (e) => {
+      const sel = e.target.closest('select[data-id]');
+      if (!sel) return;
+      try {
+        const o = await Toko.api(`/api/admin/orders/${sel.dataset.id}`, { method: 'PATCH', body: JSON.stringify({ status: sel.value }) });
+        Kit.toast(`Status ${o.id} diubah menjadi ${o.status}`);
+        await Promise.all([loadSummary(), loadOrders()]);
+      } catch (err) { Kit.toast(err.message); loadOrders(); }
+    });
+    $('#order-search').addEventListener('input', Kit.debounce(() => { orderPage = 1; loadOrders(); }, 300));
+    $('#status-filter').addEventListener('change', () => { orderPage = 1; loadOrders(); });
+
+    // ---------- Produk + restock ----------
+    async function loadProducts() {
+      const box = $('#products-box');
+      await Kit.load(box, async () => {
+        const res = await Toko.api('/api/admin/products');
+        products = Array.isArray(res) ? res : (res?.data || res?.products || []);
+        box.innerHTML = `<div class="table-wrap"><table class="products"><thead><tr><th>Produk</th><th>Harga</th><th>Stok</th><th>Terjual</th><th>Kondisi</th><th>Restock</th></tr></thead><tbody>${products.map((p) => `
+          <tr data-testid="product-row" data-product="${p.id}">
+            <td><span class="item-cell">${Toko.thumb(p.id, 44)}<span>${esc(p.name)}<br><span class="muted">${esc(p.category)}</span></span></span></td>
+            <td class="num">${rupiah(p.price)}</td>
+            <td class="num" data-testid="product-stock-${p.id}">${p.stock}</td>
+            <td class="num">${p.sold}</td>
+            <td><span class="chip ${p.stock === 0 ? 'bad' : p.stock <= 5 ? 'warn' : 'ok'}">${p.stock === 0 ? 'Habis' : p.stock <= 5 ? 'Menipis' : 'Aman'}</span></td>
+            <td>${p.restockable ? `<form class="restock" data-restock="${p.id}" novalidate>
+                <input type="number" min="1" max="100" value="10" aria-label="Jumlah restock ${esc(p.name)}" data-testid="restock-input-${p.id}" inputmode="numeric">
+                <button type="submit" class="secondary sm" aria-label="Restock ${esc(p.name)}" data-testid="restock-btn-${p.id}">Tambah</button></form>`
+              : '<span class="muted">Dikunci untuk latihan stok habis</span>'}</td>
+          </tr>`).join('')}</tbody></table></div>`;
+      });
+    }
+    $('#products-box').addEventListener('submit', async (e) => {
+      const form = e.target.closest('[data-restock]');
+      if (!form) return;
+      e.preventDefault();
+      const qty = Number(form.querySelector('input').value);
+      try {
+        const p = await Toko.api(`/api/admin/products/${form.dataset.restock}/restock`, { method: 'POST', body: JSON.stringify({ qty }) });
+        Kit.toast(`Stok ${p.name} sekarang ${p.stock}`);
+        await Promise.all([loadProducts(), loadSummary()]);
+      } catch (err) { Kit.toast(err.fields ? Object.values(err.fields).join(' ') : err.message); }
+    });
+
+    // ---------- Kupon: CRUD admin ----------
+    async function loadCoupons() {
+      ({ data: coupons } = await Toko.api('/api/admin/coupons'));
+      renderCoupons();
+    }
+    function renderCoupons() {
+      const totalPages = Math.max(1, Math.ceil(coupons.length / PAGE_SIZE));
+      couponPage = Math.min(couponPage, totalPages);
+      const rows = coupons.slice((couponPage - 1) * PAGE_SIZE, couponPage * PAGE_SIZE);
+      $('#coupons-box').innerHTML = `<div class="table-wrap"><table class="coupons"><thead><tr><th>Kode</th><th>Keterangan</th><th>Status</th><th>Sumber</th><th><span class="sr-only">Aksi</span></th></tr></thead><tbody>${rows.map((c) => `
+        <tr data-testid="coupon-row" data-code="${c.code}">
+          <td><code>${c.code}</code></td>
+          <td>${c.label}</td>
+          <td><span class="chip ${c.expired ? 'muted' : 'ok'}" data-testid="coupon-status-${c.code}">${c.expired ? 'Berakhir' : 'Aktif'}</span></td>
+          <td>${c.system ? '<span class="chip">Bawaan</span>' : 'Buatan admin'}</td>
+          <td class="act">${c.system ? '<span class="muted">-</span>' : `
+            <button type="button" class="secondary sm" data-toggle="${c.code}" data-testid="toggle-coupon-${c.code}" aria-label="${c.expired ? 'Aktifkan' : 'Nonaktifkan'} ${c.code}">${c.expired ? 'Aktifkan' : 'Nonaktifkan'}</button>
+            <button type="button" class="ghost sm" data-remove="${c.code}" data-testid="remove-coupon-${c.code}" aria-label="Hapus ${c.code}"><i class="ph ph-trash" aria-hidden="true"></i>Hapus</button>`}</td>
+        </tr>`).join('')}</tbody></table></div>`;
+      Kit.pager($('#coupons-pager'), { page: couponPage, totalPages, total: coupons.length, label: 'kupon', onPage: (p) => { couponPage = p; renderCoupons(); } });
+    }
+    $('#coupon-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('#coupon-error').textContent = '';
+      const num = (id) => ($(id).value.trim() === '' ? undefined : Number($(id).value));
+      const body = { code: $('#coupon-code').value.trim().toUpperCase(), type: $('#coupon-type').value, value: num('#coupon-value') ?? null };
+      if (num('#coupon-min') !== undefined) body.minSubtotal = num('#coupon-min');
+      try {
+        const c = await Toko.api('/api/admin/coupons', { method: 'POST', body: JSON.stringify(body) });
+        Kit.toast(`Kupon ${c.code} dibuat: ${c.label}`);
+        e.target.reset();
+        couponPage = Math.ceil((coupons.length + 1) / PAGE_SIZE);
+        await loadCoupons();
+      } catch (err) { $('#coupon-error').textContent = err.fields ? Object.values(err.fields).join(' ') : err.message; }
+    });
+    $('#coupons-box').addEventListener('click', async (e) => {
+      const tg = e.target.closest('[data-toggle]');
+      const rm = e.target.closest('[data-remove]');
+      if (rm) {
+        const code = rm.dataset.remove;
+        const ok = await Kit.confirm({ title: 'Hapus kupon?', body: `Kupon ${code} akan dihapus dan tidak bisa dipakai customer lagi.`, confirmLabel: 'Hapus kupon', danger: true });
+        if (!ok) return;
+        try { await Toko.api(`/api/admin/coupons/${code}`, { method: 'DELETE' }); Kit.toast(`Kupon ${code} dihapus`); await loadCoupons(); }
+        catch (err) { $('#coupon-error').textContent = err.message; }
+        return;
+      }
+      if (!tg) return;
+      $('#coupon-error').textContent = '';
+      const c = coupons.find((x) => x.code === tg.dataset.toggle);
+      try {
+        const saved = await Toko.api(`/api/admin/coupons/${c.code}`, { method: 'PATCH', body: JSON.stringify({ expired: !c.expired }) });
+        Kit.toast(`Kupon ${saved.code} ${saved.expired ? 'dinonaktifkan' : 'diaktifkan'}`);
+        await loadCoupons();
+      } catch (err) { $('#coupon-error').textContent = err.message; }
+    });
+
+    $('#refresh').addEventListener('click', () => Promise.all([loadSummary(), loadOrders(), loadProducts(), loadCoupons()]));
+    (async () => {
+      const page = await Toko.adminPage();
+      if (!page.isAdmin) { $('#denied-view').hidden = false; return; }
+      $('#admin-view').hidden = false;
+      showTab(['pesanan', 'produk', 'kupon'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'pesanan', false, false);
+      await Promise.all([loadSummary(), loadOrders(), loadProducts(), loadCoupons()]);
+    })();
+  </script>
+</body>
+</html>

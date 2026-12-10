@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Detail pesanan (admin) - TokoQA</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="pg.css">
+  <style>
+    .detail { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+    @media (max-width: 900px) { .detail { grid-template-columns: 1fr; } }
+    .detail > * { min-width: 0; }
+    .detail .card + .card { margin-top: 16px; }
+    .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .title-row h1 { margin: 0; }
+    .items td.num, .items th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sum-line { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+    .sum-line span:first-child { color: var(--ink-2); }
+    .total-row { display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; border-top: 1px solid var(--line); margin-top: 8px; font-variant-numeric: tabular-nums; }
+    .total-row strong { font-size: 20px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <nav class="pg-bar" aria-label="Navigasi playground" data-current="toko"></nav>
+  <script src="pg-nav.js"></script>
+  <header id="app-header"></header>
+  <main class="container" id="main"></main>
+  <div class="toast" role="status" id="toast"></div>
+
+  <script src="app-kit.js"></script>
+  <script src="toko.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const { esc, rupiah } = Kit;
+    const id = new URLSearchParams(location.search).get('id') || '';
+    const ACTION = { Diproses: 'Proses pesanan', Dikirim: 'Kirim pesanan', Selesai: 'Selesaikan pesanan', Dibatalkan: 'Batalkan pesanan' };
+
+    function render(raw) {
+      const o = raw?.order || raw;
+      if (!o || !o.id) {
+        throw new Error('Data pesanan tidak valid.');
+      }
+      document.title = `${o.id} (admin) - TokoQA`;
+      const next = Toko.nextStatuses(o.status);
+      const items = Array.isArray(o.items) ? o.items : [];
+      const paymentMethod = Toko.PAYMENT_LABEL[o.payment] || Toko.PAYMENT_LABEL[o.paymentMethod] || o.payment || 'Transfer Bank';
+      const shippingLabel = o.shippingLabel || 'Reguler';
+      const shippingEta = o.shippingEta || '3 sampai 5 hari kerja';
+      const shippingFee = o.shippingFee ? rupiah(o.shippingFee) : 'Gratis';
+      const discount = o.discount || o.discountAmount || 0;
+      const coupon = o.coupon || o.couponCode || '';
+      const recipientName = o.name || o.recipientName || 'Pelanggan';
+      const phone = o.phone || o.shippingAddress?.phone || '';
+      const address = o.address || (typeof o.shippingAddress === 'string' ? o.shippingAddress : ([o.shippingAddress?.addressLine, o.shippingAddress?.city, o.shippingAddress?.postalCode].filter(Boolean).join(', '))) || '-';
+
+      $('#main').innerHTML = `
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="admin.html">Dashboard</a><span aria-hidden="true">/</span><span aria-current="page">${esc(o.id)}</span></nav>
+        <div class="page-top">
+          <div><div class="title-row"><h1 data-testid="order-heading">Pesanan ${esc(o.id)}</h1>${Toko.chip(o.status)}</div><p class="muted">Dari ${esc(o.username || 'customer')} · ${Kit.dateTime(o.createdAt)}</p></div>
+          <div class="actions">${next.length ? next.map((s) => `<button type="button" class="${s === 'Dibatalkan' ? 'secondary' : ''}" data-status="${s}" data-testid="action-${s}">${ACTION[s]}</button>`).join('') : '<span class="muted">Status sudah final, tidak ada aksi lagi.</span>'}</div>
+        </div>
+        <div class="detail">
+          <div>
+            <section class="card" aria-labelledby="items-title">
+              <h2 id="items-title">Barang</h2>
+              <div class="table-wrap"><table class="items"><thead><tr><th>Produk</th><th class="num">Harga</th><th class="num">Jumlah</th><th class="num">Subtotal</th></tr></thead><tbody>
+                ${items.map((i) => {
+                  const pid = i.productId ?? i.id ?? 1;
+                  const name = i.name || 'Produk';
+                  const price = i.price || 0;
+                  const qty = i.qty ?? i.quantity ?? 1;
+                  const subtotal = i.subtotal ?? (price * qty);
+                  return `<tr data-testid="order-item"><td><span class="item-cell">${Toko.thumb(pid, 44)}<span>${esc(name)}</span></span></td><td class="num">${rupiah(price)}</td><td class="num">${qty}</td><td class="num">${rupiah(subtotal)}</td></tr>`;
+                }).join('')}
+              </tbody></table></div>
+            </section>
+            <section class="card" aria-labelledby="status-title">
+              <h2 id="status-title">Riwayat status</h2>
+              ${Toko.timeline(o)}
+            </section>
+          </div>
+          <div>
+            <section class="card" aria-labelledby="pay-title">
+              <h2 id="pay-title">Pembayaran</h2>
+              <div class="sum-line"><span>Subtotal</span><span>${rupiah(o.subtotal || 0)}</span></div>
+              <div class="sum-line"><span>Ongkir (${shippingLabel})</span><span>${shippingFee}</span></div>
+              <div class="sum-line"><span>Diskon${coupon ? ` (${esc(coupon)})` : ''}</span><span>${discount ? `- ${rupiah(discount)}` : 'Rp 0'}</span></div>
+              <div class="total-row"><span>Total</span><strong data-testid="order-total">${rupiah(o.total || 0)}</strong></div>
+              <p class="muted" style="margin:10px 0 0">Metode: ${esc(paymentMethod)}</p>
+            </section>
+            <section class="card" aria-labelledby="ship-title">
+              <h2 id="ship-title">Pengiriman</h2>
+              <dl class="kv">
+                <dt>Penerima</dt><dd>${esc(recipientName)}</dd>
+                ${phone ? `<dt>Nomor HP</dt><dd>${esc(phone)}</dd>` : ''}
+                <dt>Alamat</dt><dd>${esc(address)}</dd>
+                <dt>Layanan</dt><dd>${esc(shippingLabel)}, ${esc(shippingEta)}</dd>
+              </dl>
+            </section>
+          </div>
+        </div>`;
+    }
+
+    async function setStatus(status) {
+      let reason;
+      if (status === 'Dibatalkan') {
+        const form = await Kit.confirm({
+          title: `Batalkan ${id}?`, body: 'Customer akan melihat pesanan ini sebagai Dibatalkan beserta alasannya.',
+          fields: '<label for="admin-reason">Alasan pembatalan</label><input id="admin-reason" name="reason" type="text" maxlength="200" value="Stok sedang kosong di gudang" data-testid="cancel-reason-input">',
+          confirmLabel: 'Batalkan pesanan', cancelLabel: 'Kembali', danger: true,
+        });
+        if (!form) return;
+        reason = form.get('reason');
+      }
+      try {
+        const o = await Toko.api(`/api/admin/orders/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ status, reason }) });
+        Kit.toast(`Status ${o.id} diubah menjadi ${o.status}`);
+        render(o);
+      } catch (err) { Kit.toast(err.message); load(); }
+    }
+    $('#main').addEventListener('click', (e) => { const b = e.target.closest('[data-status]'); if (b) setStatus(b.dataset.status); });
+
+    async function load() {
+      try { render(await Toko.api(`/api/admin/orders/${encodeURIComponent(id)}`)); }
+      catch (err) {
+        $('#main').innerHTML = err.status === 404
+          ? Kit.view.empty({ icon: 'receipt', title: 'Pesanan tidak ditemukan', text: 'Nomor pesanan ini tidak ada, atau sudah dibersihkan setelah 24 jam.', action: { label: 'Kembali ke dashboard', href: 'admin.html' } })
+          : Kit.view.error(err.message);
+        $('#main [data-retry]')?.addEventListener('click', load);
+      }
+    }
+
+    (async () => {
+      const page = await Toko.adminPage();
+      if (!page.isAdmin) {
+        $('#main').innerHTML = '<section class="denied"><i class="ph ph-lock-key" aria-hidden="true"></i><h1>Akses ditolak</h1><p>Halaman ini khusus admin.</p><a class="btn" href="shop.html">Kembali ke toko</a></section>';
+        return;
+      }
+      $('#main').innerHTML = Kit.view.loading(4, 'Memuat pesanan');
+      await load();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1123 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>API Spec - TokoQA</title>
+  <meta name="description" content="Kontrak API (OpenAPI 3.1) TokoQA: cara login, alur bisnis, endpoint, peran dan hak akses, kode status, dan skema data.">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="pg.css">
+  <style>
+    /* Ringkasan proyek */
+    .overview { padding: 0; overflow: hidden; }
+    .ov-top { display: flex; align-items: center; gap: 12px 28px; flex-wrap: wrap; padding: 14px 20px; }
+    .ov-top h2 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 18px; letter-spacing: -.01em; margin: 0; }
+    .ov-top h2 .chip { font-family: var(--mono); font-weight: 500; }
+    .facts { display: flex; gap: 8px 28px; flex-wrap: wrap; margin: 0; }
+    .facts dt { font-size: 12px; color: var(--muted); margin-bottom: 1px; }
+    .facts dd { margin: 0; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+    .facts dd code { background: none; padding: 0; font-weight: 500; }
+    .ov-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+    @media (max-width: 760px) { .ov-actions { margin-left: 0; } }
+    details.ov-more { border-top: 1px solid var(--line); }
+    details.ov-more > summary { list-style: none; cursor: pointer; display: flex; gap: 6px 12px; align-items: baseline; flex-wrap: wrap; padding: 12px 20px 12px 44px; position: relative; font-size: 14px; }
+    details.ov-more > summary::-webkit-details-marker { display: none; }
+    details.ov-more > summary:hover { background: var(--surface-2); }
+    details.ov-more > summary .ph { position: absolute; left: 20px; top: 15px; font-size: 14px; color: var(--muted); transition: transform .15s var(--ease); vertical-align: 0; }
+    details.ov-more[open] > summary .ph { transform: rotate(90deg); }
+    details.ov-more > summary strong { font-weight: 600; color: var(--ink); }
+    details.ov-more > summary .sum-note { color: var(--muted); font-size: 13.5px; }
+    details.ov-more[open] > summary .sum-note { display: none; }
+    .ov-body { padding: 0 20px 16px 44px; }
+    .ov-body > p { margin: 0; color: var(--ink-2); font-size: 14px; max-width: 76ch; }
+    ol.steps { counter-reset: step; list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    ol.steps li { counter-increment: step; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 14px; color: var(--ink-2); }
+    ol.steps li::before { content: counter(step); width: 24px; height: 24px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-size: 12.5px; font-weight: 700; display: grid; place-items: center; }
+    ul.plain { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); max-width: 82ch; }
+
+    /* Tab bagian */
+    .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 28px 0 20px; overflow-x: auto; scrollbar-width: thin; }
+    .tabs button { flex: none; background: none; color: var(--ink-2); border: 0; border-bottom: 2px solid transparent; border-radius: var(--r-sm) var(--r-sm) 0 0; min-height: 44px; padding: 8px 14px; font-size: 14.5px; font-weight: 600; gap: 8px; }
+    .tabs button:hover { background: var(--surface-2); color: var(--ink); border-color: transparent; border-bottom-color: var(--line-strong); }
+    .tabs button[aria-selected="true"] { color: var(--accent-strong); border-bottom-color: var(--accent); }
+    .tabs .count { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--surface-2); border-radius: 999px; padding: 1px 7px; }
+    .tabs button[aria-selected="true"] .count { background: var(--accent-soft); color: var(--accent-strong); }
+    [role="tabpanel"]:focus-visible { outline-offset: 6px; }
+    .lead { margin: 0 0 16px; color: var(--ink-2); max-width: 74ch; }
+
+    /* Penanda method, path, status */
+    .path { font-family: var(--mono); font-size: 13.5px; color: var(--ink); overflow-wrap: anywhere; }
+    .path .pre { color: var(--muted); }
+    .path .pp { color: var(--accent-strong); font-weight: 600; }
+    .st { font-family: var(--mono); font-size: 12.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; display: inline-block; text-align: center; min-width: 44px; }
+    .st.s2 { background: var(--ok-soft); color: var(--ok); }
+    .st.s4 { background: var(--bad-soft); color: var(--bad); }
+    .st.s5 { background: var(--warn-soft); color: var(--warn); }
+
+    /* Endpoint per alur bisnis: alat atas (sorot peran + cari) */
+    .flow-tools { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 14px; }
+    .flow-tools .field { margin: 0; flex: 1 1 260px; max-width: 380px; }
+    @media (max-width: 960px) { .flow-tools .sorot { flex: 1 1 100%; } .flow-tools .field { max-width: none; } }
+    .flow-lead { margin: 0 0 14px; color: var(--ink-2); max-width: 82ch; font-size: 14.5px; }
+    .cap { font-family: var(--mono); font-size: 11.5px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+    /* Peta alur penuh */
+    .flow-map { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); margin-bottom: 16px; }
+    .fm-full { padding: 14px 12px 14px; }
+    .fm-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 4px 10px; }
+    .fm-top .fm-shut { display: none; }
+    .ep-wrap.has-panel.map-open .fm-top .fm-shut { display: inline-flex; }
+    .fm-grid { display: grid; }
+    .fm-grid > .cap { padding: 0 4px 8px; }
+    .fm-grid > .cap.kapan { padding-top: 16px; }
+    .fm-grid > .cap .g-note { margin-left: 8px; font-family: var(--font); font-size: 12.5px; letter-spacing: 0; text-transform: none; }
+    .fm-band { grid-column: 1 / -1; background: var(--bg); border-radius: var(--r); }
+    .fm-lane { grid-column: 1; align-self: center; justify-self: start; margin-left: 10px; position: relative; z-index: 2; }
+    .fm-lane.dim, .fm-li.dim, .fm-step.dim { --tone: var(--muted); --tone-soft: transparent; }
+    .fm-lane.dim { box-shadow: inset 0 0 0 1px var(--line-strong); }
+    .fm-step { position: relative; z-index: 2; align-self: center; min-width: 0; height: 44px; margin: 8px 3px; padding: 4px 7px 4px 5px; gap: 5px; justify-content: flex-start; text-align: left; white-space: normal; line-height: 1.2;
+      background: var(--tone-soft); color: var(--tone); border: 1px solid transparent; border-radius: 10px; font-size: 12.5px; font-weight: 600; }
+    .fm-step .t { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .fm-step.tone-n { color: var(--ink); }
+    .fm-step:hover { background: var(--tone-soft); color: var(--tone); border-color: var(--line-strong); }
+    .fm-step.tone-n:hover { color: var(--ink); }
+    .fm-step .n { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); font-family: var(--mono); font-size: 11px; font-weight: 700; }
+    .fm-step.dim { color: var(--muted); border-color: var(--line-strong); }
+    .fm-step.dim .n { background: var(--surface-2); }
+    .fm-step.cabang { border-style: dashed; border-color: var(--line-strong); }
+    .fm-step.is-current { box-shadow: 0 0 0 2px var(--accent); }
+    .fm-step.joined::after { content: ""; position: absolute; left: 100%; top: 50%; width: 7px; height: 2px; background: var(--line-strong); }
+    .fm-serah { position: relative; z-index: 1; margin: -8px 0; pointer-events: none; }
+    .fm-serah i { position: absolute; display: block; }
+    .fm-serah .h { top: calc(50% - 1px); left: var(--hl); width: var(--hw); border-top: 2px solid var(--warn); }
+    .fm-serah .v { width: 0; border-left: 2px solid var(--warn); }
+    .fm-serah .src { left: calc(var(--x1) - 1px); }
+    .fm-serah .dst { left: calc(var(--x2) - 1px); }
+    .fm-serah.dn .src { top: 0; height: 50%; }
+    .fm-serah.dn .dst { top: 50%; bottom: 7px; }
+    .fm-serah.up .src { top: 50%; bottom: 0; }
+    .fm-serah.up .dst { top: 7px; bottom: 50%; }
+    .fm-serah .tip { left: var(--x2); width: 0; height: 0; transform: translateX(-50%); border: 5px solid transparent; }
+    .fm-serah.dn .tip { bottom: 0; border-bottom: 0; border-top: 8px solid var(--warn); }
+    .fm-serah.up .tip { top: 0; border-top: 0; border-bottom: 8px solid var(--warn); }
+    .fm-serah .lbl { position: absolute; top: 50%; padding: 1px 8px; border-radius: var(--pill); background: var(--warn-soft); color: var(--warn); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+    .fm-serah.dn .lbl { transform: translateY(calc(-100% - 5px)); }
+    .fm-serah.up .lbl { transform: translateY(5px); }
+    .fm-serah.kanan .lbl { left: calc(var(--x1) + 8px); }
+    .fm-serah.kiri .lbl { right: calc(100% - var(--x1) + 8px); }
+    .fm-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin: 12px 4px 0; font-size: 12.5px; color: var(--ink-2); }
+    .fm-legend > span { display: inline-flex; gap: 7px; align-items: center; }
+    .fm-legend .sw, .fm-note .sw { flex: none; width: 14px; height: 14px; border-radius: 4px; background: var(--tone-soft); box-shadow: inset 0 0 0 1px var(--tone); }
+    .fm-legend .sw.tone-n { box-shadow: inset 0 0 0 1px var(--muted); }
+    .fm-note .sw { background: transparent; box-shadow: none; border: 1.5px dashed var(--muted); }
+    .fm-legend .arrow { position: relative; width: 16px; height: 2px; margin-right: 8px; background: var(--warn); }
+    .fm-legend .arrow::after { content: ""; position: absolute; right: -8px; top: -4px; border: 5px solid transparent; border-right: 0; border-left: 8px solid var(--warn); }
+    .fm-note { display: flex; gap: 7px; align-items: center; margin: 8px 4px 0; font-size: 12.5px; color: var(--ink-2); }
+    .flow-map.is-narrow .fm-full { display: none; }
+    .flow-map.is-narrow .fm-acc { display: block; }
+
+    /* Peta di ponsel */
+    .fm-acc { display: none; }
+    .fm-toggle { width: 100%; justify-content: flex-start; flex-wrap: wrap; gap: 2px 8px; min-height: 48px; padding: 8px 40px 8px 16px; position: relative; white-space: normal; text-align: left; background: transparent; color: var(--ink); border: 0; border-radius: var(--r-lg); font-size: 14px; }
+    .fm-toggle:hover { background: var(--surface-2); color: var(--ink); border-color: transparent; }
+    .fm-toggle .sub { color: var(--muted); font-weight: 400; font-size: 13.5px; }
+    .fm-toggle .caret { position: absolute; right: 16px; top: 50%; margin-top: -9px; transition: transform .15s var(--ease); }
+    .fm-toggle[aria-expanded="true"] .caret { transform: rotate(180deg); }
+    .fm-list { list-style: none; margin: 0; padding: 0 12px 12px; display: grid; gap: 4px; }
+    .fm-li { width: 100%; justify-content: flex-start; gap: 10px; min-height: 44px; padding: 0 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; text-align: left; white-space: normal; }
+    .fm-li:hover { background: var(--surface-2); color: var(--ink); border-color: var(--line-strong); }
+    .fm-li .bar { flex: none; width: 4px; height: 22px; border-radius: 2px; background: var(--tone); }
+    .fm-li.tone-n .bar { background: var(--ink); }
+    .fm-li .n { font-family: var(--mono); font-size: 12.5px; color: var(--tone); }
+    .fm-li.dim { color: var(--muted); }
+    .fm-li.dim .bar { background: var(--line-strong); }
+    .fm-li .tag { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .fm-handoff { display: flex; gap: 6px; align-items: center; padding: 0 10px; font-size: 12.5px; font-weight: 600; color: var(--warn); }
+    .fm-sep { display: flex; gap: 10px; align-items: center; padding: 8px 2px 2px; }
+    .fm-sep::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+    /* Peta ringkas (desktop) */
+    .fm-compact { display: none; position: sticky; top: 82px; z-index: 5; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 10px 8px 14px; margin-bottom: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); }
+    .fm-compact::before { content: ""; position: absolute; left: -1px; right: -1px; bottom: 100%; height: 13px; background: var(--bg); }
+    .fm-compact .cap { margin-right: 6px; }
+    .fm-compact .fm-open { margin-left: auto; }
+    .fm-vdiv { width: 1px; height: 20px; background: var(--line-strong); margin: 0 4px; }
+    .fm-dot { min-height: 28px; height: 28px; min-width: 28px; padding: 0; gap: 6px; border-radius: var(--pill); background: var(--tone-soft); color: var(--tone); border: 1px solid transparent; font-family: var(--mono); font-size: 11px; font-weight: 700; }
+    .fm-dot.tone-n { color: var(--ink); }
+    .fm-dot:hover { background: var(--tone-soft); color: var(--tone); border-color: var(--line-strong); }
+    .fm-dot.dim { --tone: var(--muted); --tone-soft: var(--surface); border-color: var(--line-strong); }
+    .fm-dot .nm { display: none; font-family: var(--font); font-size: 12.5px; font-weight: 600; }
+    .fm-dot.is-current { padding: 0 12px 0 4px; border: 1.5px solid var(--accent); }
+    .fm-dot.is-current .n { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); }
+    .fm-dot.is-current .nm { display: inline; }
+
+    /* Kotak langkah */
+    .ep-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+    .ep-main { container-type: inline-size; min-width: 0; display: grid; gap: 22px; align-content: start; }
+    .g-label { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin: 0 0 10px; }
+    .g-label .g-note { font-size: 13px; color: var(--muted); font-weight: 400; }
+    .step-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .step { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 8px; align-content: start; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; scroll-margin-top: 160px; }
+    @container (min-width: 640px) {
+      .step { grid-template-columns: minmax(220px, 2fr) minmax(0, 3fr); grid-template-rows: auto auto auto 1fr; grid-template-areas: "top eps" "roles eps" "desc eps" "meta eps"; column-gap: 28px; }
+      .step > .s-top { grid-area: top; }
+      .step > .s-roles { grid-area: roles; }
+      .step > .s-desc { grid-area: desc; }
+      .step > .s-meta { grid-area: meta; align-self: start; }
+      .step > .s-eps { grid-area: eps; border-top: 0; padding-top: 0; }
+    }
+    .step.flash { animation: flash 1.2s var(--ease); }
+    @keyframes flash { 0%, 40% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+    .s-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .s-top h3 { font-size: 15.5px; }
+    .s-top h3:focus { outline: none; }
+    .s-top .chip { padding: 1px 8px; font-size: 11.5px; }
+    .s-roles { display: flex; gap: 6px; flex-wrap: wrap; align-items: start; }
+    .s-desc { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.5; }
+    .s-meta { margin: 0; font-size: 12.5px; color: var(--muted); }
+    .s-eps { list-style: none; margin: 0; padding: 8px 0 0; border-top: 1px solid var(--line); display: grid; gap: 2px; align-content: start; }
+    .ep-row { width: 100%; justify-content: flex-start; flex-wrap: wrap; gap: 4px 10px; min-height: 34px; padding: 4px 8px; background: transparent; color: var(--ink); border: 1px solid transparent; border-radius: var(--r-sm); font-weight: 400; text-align: left; white-space: normal; }
+    .ep-row:hover { background: var(--surface-2); color: var(--ink); border-color: transparent; }
+    .ep-row.is-active { background: var(--accent-soft); border-color: var(--accent); }
+    .ep-row .m { width: 56px; font-size: 11px; }
+    .ep-row .path { font-size: 12.5px; min-width: 0; }
+    .ep-row .also { padding: 1px 8px; font-size: 11.5px; }
+    @media (max-width: 960px), (pointer: coarse) { .ep-row { min-height: 44px; } }
+
+    /* Panel detail endpoint */
+    @media (min-width: 961px) {
+      .ep-wrap.has-panel .ep-layout { grid-template-columns: minmax(0, 1fr) minmax(400px, 560px); }
+      .ep-wrap.has-panel .ep-main { padding-bottom: 180px; }
+      .ep-wrap.has-panel:not(.map-open) .fm-full { display: none; }
+      .ep-wrap.has-panel:not(.map-open) .fm-compact { display: flex; }
+      .ep-wrap.has-panel:not(.map-open) .flow-map { display: none; }
+      dialog.ep-panel[open] { position: sticky; top: 92px; inset: auto; width: auto; max-width: none; max-height: calc(100vh - 108px); }
+      .ep-wrap.has-panel:not(.map-open) dialog.ep-panel[open] { top: 150px; max-height: calc(100vh - 166px); }
+    }
+    @media (max-width: 960px) {
+      .fm-full { display: none; }
+      .fm-acc { display: block; }
+    }
+    dialog.ep-panel { margin: 0; padding: 0; overflow: auto; overscroll-behavior: contain; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); }
+    dialog.ep-panel:modal { position: fixed; inset: auto 0 0 0; width: 100%; max-width: 100%; max-height: 88vh; border-width: 1px 0 0; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom); animation: sheet-in .22s var(--ease); }
+    dialog.ep-panel::backdrop { background: rgb(8 10 12 / .55); }
+    @keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
+    .pn-handle { display: none; }
+    dialog.ep-panel:modal .pn-handle { display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); margin: 10px auto 0; }
+    .pn-head { position: sticky; top: 0; z-index: 1; display: flex; gap: 10px; align-items: center; padding: 14px 16px 10px; background: var(--surface); }
+    .pn-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 14px; }
+    .pn-head h2:focus { outline: none; }
+    .pn-head h2 .path { font-size: 14px; font-weight: 600; }
+    .pn-close { flex: none; gap: 6px; min-height: 34px; padding: 0 10px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 10px; }
+    .pn-close:hover { background: var(--surface-2); color: var(--ink); border-color: var(--line-strong); }
+    .pn-close kbd { padding: 0; background: none; color: var(--muted); font-size: 11px; }
+    dialog.ep-panel:modal .pn-close { width: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
+    dialog.ep-panel:modal .pn-close kbd { display: none; }
+    .pn-sub { display: flex; gap: 6px 8px; align-items: center; flex-wrap: wrap; margin: 0 16px; font-size: 13.5px; color: var(--ink-2); }
+    .pn-link { display: flex; gap: 8px; align-items: center; margin: 12px 16px 0; padding: 6px 6px 6px 12px; border-radius: 10px; background: var(--surface-2); font-size: 13px; }
+    .pn-link code { padding: 0; background: none; color: var(--ink-2); overflow-wrap: anywhere; min-width: 0; }
+    .pn-link button { margin-left: auto; flex: none; min-height: 32px; padding: 0 8px; }
+    dialog.ep-panel:modal .pn-link button { min-height: 44px; }
+    .pn-body { padding: 0 16px 4px; }
+    .ep-panel .split { grid-template-columns: minmax(0, 1fr); }
+    .ep-panel .op-foot { margin: 16px; }
+    dialog.ep-panel:modal .op-foot .btn, dialog.ep-panel:modal .op-foot button { min-height: 44px; }
+
+    /* Detail endpoint */
+    .op-meta { display: flex; gap: 8px 22px; flex-wrap: wrap; margin-top: 14px; font-size: 14px; color: var(--ink-2); }
+    .op-meta > span { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .op-meta strong { color: var(--ink); font-weight: 600; }
+    .op-desc { margin: 12px 0 0; color: var(--ink-2); font-size: 14px; max-width: 76ch; }
+    .blk { margin-top: 22px; }
+    .blk > h4 { display: flex; gap: 8px; align-items: center; font-size: 14.5px; margin: 0 0 10px; }
+    .blk > h4 i { font-size: 17px; color: var(--muted); }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 16px; align-items: start; }
+    @media (max-width: 980px) { .split { grid-template-columns: 1fr; } }
+    .split > * { min-width: 0; }
+    .pile { display: grid; gap: 12px; }
+    .sub { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
+    .none { margin: 0; color: var(--muted); font-size: 14px; }
+    .ok-line { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 14px; color: var(--ink-2); }
+    .hint { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+    .ex-box .sub { display: flex; justify-content: space-between; gap: 8px; }
+    pre.ex { margin: 0; background: var(--surface-2); border-radius: var(--r); padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; overflow: auto; max-height: 380px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    pre.ex .hl { color: var(--accent-strong); font-weight: 600; }
+    pre.ex .dim { color: var(--muted); }
+    .fails { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+    details.fail + details.fail { border-top: 1px solid var(--line); }
+    details.fail > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; padding: 10px 12px; font-size: 14px; color: var(--ink-2); }
+    details.fail > summary::-webkit-details-marker { display: none; }
+    details.fail > summary:hover { background: var(--surface-2); }
+    details.fail .see { font-size: 12.5px; font-weight: 600; color: var(--accent-strong); white-space: nowrap; }
+    details.fail[open] .see .open, details.fail:not([open]) .see .close { display: none; }
+    details.fail > pre.ex { margin: 0 12px 12px; }
+    ul.rules { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); max-width: 82ch; }
+    .op-foot { display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .op-foot .muted code { font-size: 12px; }
+    .empty-search { color: var(--muted); padding: 8px 0 16px; }
+
+    /* Tabel field */
+    table.t { font-size: 13.5px; }
+    table.t td { vertical-align: top; }
+    table.t td.nm { font-family: var(--mono); font-size: 13px; font-weight: 600; white-space: nowrap; }
+    table.t .ty { display: block; font-weight: 600; color: var(--ink); white-space: nowrap; }
+    table.t .ty a { font-family: var(--mono); font-size: 12.5px; }
+    table.t .tech { display: block; font-family: var(--mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+    table.t .req { font-weight: 600; color: var(--ink); white-space: nowrap; }
+    table.t .opt { color: var(--muted); white-space: nowrap; }
+    table.t .cons { display: block; color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+    table.t code { font-size: 12px; }
+    .variant { margin: 0 0 6px; font-size: 13.5px; color: var(--ink-2); }
+    @media (max-width: 640px) {
+      table.t.fl thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      table.t.fl tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px; }
+      table.t.fl tbody tr + tr { border-top: 1px solid var(--line); }
+      table.t.fl td { display: block; padding: 0; border: 0; }
+      table.t.fl td:nth-child(2), table.t.fl td:nth-child(4) { grid-column: 1 / -1; }
+      table.t.fl td:nth-child(3) { grid-column: 2; grid-row: 1; text-align: right; }
+      table.t.fl td.nm { white-space: normal; overflow-wrap: anywhere; }
+      table.t.fl td.nm .tech, table.t.fl .ty, table.t.fl .tech { display: inline; }
+      table.t.fl td.nm .tech, table.t.fl .ty + .tech { margin-left: 6px; }
+    }
+    .variant + .table-wrap + .variant { margin-top: 14px; }
+    .variant + .flds + .variant { margin-top: 14px; }
+
+    /* Field di panel detail */
+    .flds { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+    .fld { display: grid; gap: 4px; padding: 10px 12px; }
+    .fld + .fld { border-top: 1px solid var(--line); }
+    .fld-top { display: flex; gap: 4px 10px; align-items: baseline; flex-wrap: wrap; }
+    .fld-nm { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+    .fld-in { font-size: 12px; color: var(--muted); }
+    .fld-ty { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .fld-ty a { font-family: var(--mono); font-size: 12.5px; }
+    .fld-ty .tech { margin-left: 5px; font-family: var(--mono); font-size: 11.5px; font-weight: 400; color: var(--muted); }
+    .fld-req { margin-left: auto; padding: 1px 8px; border-radius: var(--pill); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+    .fld-req.req { background: var(--warn-soft); color: var(--warn); }
+    .fld-req.opt { background: var(--surface-2); color: var(--muted); }
+    .fld-desc { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+    .fld .cons { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+    .fld code { font-size: 12px; }
+
+    /* Peran dan akses */
+    .roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .role { padding: 16px 18px; }
+    .role h3 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 16px; margin: 0 0 6px; }
+    .role h3 i { font-size: 18px; color: var(--accent-strong); }
+    .role p { margin: 0; font-size: 14px; color: var(--ink-2); }
+    .role .reach { margin-top: 10px; font-size: 13px; color: var(--muted); }
+    .legend { display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: center; font-size: 13.5px; color: var(--ink-2); margin-bottom: 10px; }
+    .legend span { display: inline-flex; gap: 6px; align-items: center; }
+    .matrix th:not(:first-child), .matrix td:not(:first-child) { text-align: center; width: 120px; }
+    .matrix .grp-row th { background: var(--surface-2); color: var(--ink); font-size: 13px; text-align: left; padding: 8px 12px; }
+    .matrix .ep { display: flex; gap: 10px; align-items: baseline; text-decoration: none; color: inherit; }
+    .matrix .ep:hover .path { text-decoration: underline; }
+    .matrix .ep small { display: block; color: var(--muted); font-size: 12.5px; font-family: var(--font); }
+    .yes { color: var(--ok); font-weight: 600; display: inline-flex; gap: 4px; align-items: center; }
+    .no { color: var(--bad); font-family: var(--mono); font-size: 12.5px; font-weight: 600; }
+    .dash { color: var(--muted); }
+
+    /* Kode status */
+    .err-shape { margin-bottom: 20px; }
+    .err-shape h3 { font-size: 16px; margin: 0 0 6px; }
+    .err-shape > p { margin: 0 0 14px; color: var(--ink-2); font-size: 14px; max-width: 76ch; }
+    .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+    .two > * { min-width: 0; }
+    .status-tbl td:first-child { white-space: nowrap; }
+    .status-tbl .nm2 { display: block; font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+    details.used > summary { cursor: pointer; color: var(--accent-strong); font-weight: 600; white-space: nowrap; width: fit-content; }
+    details.used ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+    details.used a { display: inline-flex; gap: 8px; align-items: baseline; text-decoration: none; color: inherit; }
+    details.used a:hover .path { text-decoration: underline; }
+    details.used .m { width: 52px; font-size: 11px; }
+    details.used .path { font-size: 12.5px; }
+
+    /* Skema data */
+    .sk-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; }
+    @media (max-width: 900px) { .sk-layout { grid-template-columns: 1fr; } }
+    .sk-layout > * { min-width: 0; }
+    .sk-index { position: sticky; top: 16px; }
+    .sk-index p { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
+    .sk-index ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+    .sk-index a { display: block; padding: 4px 8px; border-radius: var(--r-sm); font-family: var(--mono); font-size: 13px; color: var(--ink-2); text-decoration: none; }
+    .sk-index a:hover { background: var(--surface-2); color: var(--ink); }
+    @media (max-width: 900px) {
+      .sk-index { position: static; }
+      .sk-index ul { display: flex; flex-wrap: wrap; gap: 6px; }
+      .sk-index a { background: var(--surface-2); }
+    }
+    .schema { padding: 0; margin-bottom: 14px; overflow: hidden; scroll-margin-top: 16px; }
+    .schema-head { padding: 14px 16px 12px; }
+    .schema h3 { font-size: 15px; font-family: var(--mono); margin: 0 0 4px; }
+    .schema-head p { margin: 0; color: var(--ink-2); font-size: 14px; }
+    .schema .uses { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
+    .schema .uses a { font-family: var(--mono); font-size: 12px; }
+    .schema .table-wrap { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+    @media (prefers-reduced-motion: reduce) { .caret { transition: none; } }
+  </style>
+</head>
+<body>
+  <nav class="pg-bar" aria-label="Navigasi playground" data-current="spec"></nav>
+  <script src="pg-nav.js"></script>
+
+  <main class="container">
+    <header class="page-head">
+      <div>
+        <h1>API Spec - TokoQA</h1>
+        <p data-i18n="spec.desc">Kontrak resmi OpenAPI 3.1 untuk TokoQA: siapa yang boleh memanggil, apa parameter &amp; body-nya, serta ragam status responsnya.</p>
+      </div>
+    </header>
+
+    <div id="content" aria-live="polite"><p class="muted">Memuat kontrak...</p></div>
+  </main>
+
+  <script src="alur.js"></script>
+  <script src="api-kode.js"></script>
+  <script>
+    const $ = (s, el = document) => el.querySelector(s);
+    const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+    window.PG?.registerI18n({
+      en: {
+        'page.title': 'API Spec — TokoQA',
+        'spec.desc': 'Official OpenAPI 3.1 contract for TokoQA: who can call each endpoint, request parameters & bodies, and response status codes.',
+      },
+      id: {
+        'page.title': 'API Spec — TokoQA',
+        'spec.desc': 'Kontrak resmi OpenAPI 3.1 untuk TokoQA: siapa yang boleh memanggil, apa parameter & body-nya, serta ragam status responsnya.',
+      },
+    });
+    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const PREFIX = '/api';
+    const TABS = ['endpoint', 'akses', 'status', 'skema'];
+    const OLD_HASH = { alur: 'endpoint', semua: 'endpoint', ringkasan: 'endpoint', 'hak-akses': 'akses', 'kode-status': 'status' };
+    const AUTH = {
+      bearerAuth: { text: 'Header Authorization berisi token JWT dari /api/login', header: 'Authorization: Bearer <token>' },
+    };
+    const STATUS = {
+      200: ['OK', 'Berhasil. Body berisi data yang diminta.'],
+      201: ['Created', 'Data baru dibuat. Header Location menunjuk ke data itu.'],
+      204: ['No Content', 'Berhasil, tanpa body.'],
+      400: ['Bad Request', 'Bentuk request salah: body bukan JSON, atau parameter query tidak dikenal.'],
+      401: ['Unauthorized', 'Belum login: kredensial tidak dikirim, salah, atau token kedaluwarsa. Lihat field reason.'],
+      403: ['Forbidden', 'Sudah login, tapi peran tidak berhak.'],
+      404: ['Not Found', 'Data tidak ada atau tidak ditemukan.'],
+      409: ['Conflict', 'Bentrok dengan keadaan data: stok habis, status sudah final, atau kupon tidak dapat dipakai.'],
+      410: ['Gone', 'Pernah berlaku tapi sudah berakhir, misalnya kupon kedaluwarsa.'],
+      422: ['Unprocessable Content', 'Format request benar, tapi isinya belum valid. Pesan per field ada di fields.'],
+      429: ['Too Many Requests', 'Terlalu banyak percobaan kupon. Tunggu sesuai header Retry-After.'],
+    };
+    const REASONS = {
+      missing: ['401', 'Kredensial tidak dikirim sama sekali.'],
+      invalid: ['401', 'Kredensial dikirim tapi salah atau format token tidak valid.'],
+      expired: ['401', 'Token JWT sudah kedaluwarsa.'],
+      role: ['403', 'Sudah login, tapi perannya tidak berhak memanggil endpoint ini.'],
+    };
+    const ROLE_ICON = { publik: 'ph-globe', customer: 'ph-user', admin: 'ph-shield-check' };
+    const PATTERNS = {
+      '^08\\d{8,11}$': 'Diawali 08, total 10 sampai 13 digit',
+      '^\\d{5}$': 'Tepat 5 digit angka pos',
+      '^[A-Z0-9]{4,20}$': 'Huruf besar dan angka saja, 4 sampai 20 karakter',
+    };
+
+    const sheetMq = matchMedia('(max-width: 960px)');
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+    let tab = 'endpoint';
+    let spec = null;
+    let M = null;
+    let sorot = '';
+    let tampilDim = false;
+    let openOp = null;
+    let pushed = false;
+    let lastTrigger = null;
+
+    const refName = (s) => s?.$ref?.split('/').pop();
+    const resolve = (s) => (s?.$ref ? spec.components.schemas[refName(s)] : s);
+    const roleName = (code) => spec['x-panduan']?.peran?.find((p) => p.kode === code)?.nama ?? code;
+    const num = (n) => (typeof n === 'number' ? n.toLocaleString('id-ID') : esc(n));
+    const pretty = (v) => esc(JSON.stringify(v, null, 2));
+    const stClass = (code) => `st s${String(code)[0]}`;
+
+    function pathHtml(p) {
+      const has = p.startsWith(PREFIX);
+      const rest = esc(has ? p.slice(PREFIX.length) : p).replace(/\//g, '/<wbr>').replace(/\{(\w+)\}/g, '<span class="pp">{$1}</span>');
+      return `${has ? `<span class="pre">${esc(PREFIX)}</span>` : ''}${rest}`;
+    }
+
+    function typeOf(s) {
+      if (!s) return { label: '', tech: '' };
+      if (s.$ref) { const n = refName(s); return { label: `<a href="#skema-${n}">${n}</a>`, tech: 'object' }; }
+      if (s.oneOf) return { label: s.oneOf.map((x) => typeOf(x).label).join(' atau '), tech: 'oneOf' };
+      const types = [].concat(s.type ?? []);
+      const base = types.find((t) => t !== 'null');
+      let label;
+      let tech = base ?? 'bebas';
+      if (s.enum) label = 'pilihan';
+      else if (base === 'string' && s.format === 'date') { label = 'tanggal'; tech = 'string (date)'; }
+      else if (base === 'string' && s.format === 'date-time') { label = 'tanggal dan jam'; tech = 'string (date-time)'; }
+      else if (base === 'array') label = `daftar ${typeOf(s.items).label}`;
+      else if (base === 'object' && s.properties?.data?.items) label = `daftar ${typeOf(s.properties.data.items).label}`;
+      else if (base === 'object' && s.additionalProperties && !s.properties) label = 'pasangan field: pesan';
+      else label = { string: 'teks', integer: 'angka bulat', number: 'angka', boolean: 'ya / tidak', object: 'objek' }[base] ?? 'bebas';
+      if (types.includes('null')) { label += ' atau null'; tech += ' | null'; }
+      return { label, tech };
+    }
+    const typeCell = (s) => { const t = typeOf(s); return `<span class="ty">${t.label}</span>${t.tech ? `<span class="tech">${esc(t.tech)}</span>` : ''}`; };
+
+    function patternText(p) {
+      if (PATTERNS[p]) return esc(PATTERNS[p]);
+      return `Harus cocok dengan pola <code>${esc(p)}</code>`;
+    }
+    function rules(s) {
+      const r = resolve(s) ?? {};
+      const out = [];
+      const range = (lo, hi, unit = '') => (lo !== undefined && hi !== undefined ? `${num(lo)} sampai ${num(hi)}${unit}` : lo !== undefined ? `minimal ${num(lo)}${unit}` : `maksimal ${num(hi)}${unit}`);
+      if (r.enum) out.push(`Salah satu dari: ${r.enum.map((v) => `<code>${esc(v)}</code>`).join(' ')}`);
+      if (r.minLength !== undefined || r.maxLength !== undefined) out.push(`Panjang ${range(r.minLength, r.maxLength, ' karakter')}`);
+      if (r.minimum !== undefined || r.maximum !== undefined) out.push(`Nilai ${range(r.minimum, r.maximum)}`);
+      if (r.pattern) out.push(patternText(r.pattern));
+      if (r.default !== undefined) out.push(`Default: <code>${esc(r.default)}</code>`);
+      return out;
+    }
+    function fieldsTable(schema, { reqLabel = 'Wajib', yes = 'Wajib', no = 'Opsional', caption = '' } = {}) {
+      const s = resolve(schema);
+      if (!s?.properties) return '';
+      const req = new Set(s.required ?? []);
+      const rows = Object.entries(s.properties).map(([k, v]) => `
+        <tr><td class="nm">${esc(k)}</td><td>${typeCell(v)}</td>
+          <td>${req.has(k) ? `<span class="req">${yes}</span>` : `<span class="opt">${no}</span>`}</td>
+          <td>${esc(v.description ?? resolve(v)?.description ?? '')}${rules(v).map((n) => `<span class="cons">${n}</span>`).join('')}</td></tr>`).join('');
+      return `<div class="table-wrap"><table class="t fl">${caption ? `<caption class="sr-only">${esc(caption)}</caption>` : ''}
+        <thead><tr><th>Field</th><th>Tipe</th><th>${reqLabel}</th><th>Keterangan</th></tr></thead><tbody>${rows}</tbody></table></div>
+        ${s.minProperties ? `<p class="hint">Kirim minimal ${s.minProperties} field.</p>` : ''}`;
+    }
+    function fieldBlock({ name, where = '', schema, required, desc = '', example }) {
+      const t = typeOf(schema);
+      return `<div class="fld"><div class="fld-top"><span class="fld-nm">${esc(name)}</span>${where ? `<span class="fld-in">${esc(where)}</span>` : ''}
+          <span class="fld-ty">${t.label}${t.tech ? `<span class="tech">${esc(t.tech)}</span>` : ''}</span>
+          <span class="fld-req ${required ? 'req' : 'opt'}">${required ? 'Wajib' : 'Opsional'}</span></div>
+        ${desc ? `<p class="fld-desc">${esc(desc)}</p>` : ''}${rules(schema).map((n) => `<span class="cons">${n}</span>`).join('')}${example !== undefined ? `<span class="cons">Contoh: <code>${esc(example)}</code></span>` : ''}</div>`;
+    }
+    function fieldsList(schema) {
+      const s = resolve(schema);
+      if (!s?.properties) return '';
+      const req = new Set(s.required ?? []);
+      return `<div class="flds">${Object.entries(s.properties).map(([k, v]) => fieldBlock({ name: k, schema: v, required: req.has(k), desc: v.description ?? resolve(v)?.description ?? '' })).join('')}</div>
+        ${s.minProperties ? `<p class="hint">Kirim minimal ${s.minProperties} field.</p>` : ''}`;
+    }
+    function bodyTables(schema, stacked = false) {
+      const one = (v, caption) => (stacked ? fieldsList(v) : fieldsTable(v, { caption }));
+      if (schema.oneOf) {
+        return `<p class="hint" style="margin:0 0 10px">Pilih salah satu bentuk body di bawah.</p>${schema.oneOf.map((v, i) => `
+          <p class="variant"><strong>Bentuk ${i + 1}: ${esc(v.title ?? '')}</strong></p>${one(v, v.title)}`).join('')}`;
+      }
+      return one(schema, 'Field body request');
+    }
+
+    function operations() {
+      const seen = new Set();
+      const ops = [];
+      for (const l of M.langkah) for (const id of l.ops) if (!seen.has(id)) { seen.add(id); ops.push(M.ops[id]); }
+      return ops;
+    }
+    const firstStep = (o) => M.diLangkah[o.operationId]?.[0] || {};
+    const stepLabel = (l) => (l.no !== undefined ? `Langkah ${l.no} · ${l.judul}` : l.judul);
+    const roleChip = (p) => `<span class="rc tone-${Alur.nada(p)}">${esc(roleName(p))}</span>`;
+    function accessCell(o, role) {
+      const roles = o['x-roles'] || [];
+      if (roles.includes(role) || roles.includes('publik')) return '<span class="yes"><i class="ph ph-check" aria-hidden="true"></i>Boleh</span>';
+      if (role === 'publik') return '<span class="no" title="Belum login">401</span>';
+      return o.responses?.[403] ? '<span class="no" title="Peran tidak berhak">403</span>' : '<span class="dash">-</span>';
+    }
+
+    function schemaUsage(ops) {
+      const usedBy = {};
+      const partOf = {};
+      const refs = (node, out = new Set()) => {
+        if (!node || typeof node !== 'object') return out;
+        if (node.$ref) out.add(refName(node));
+        for (const v of Object.values(node)) refs(v, out);
+        return out;
+      };
+      for (const o of ops) {
+        const found = refs(o.requestBody);
+        for (const r of Object.values(o.responses || {})) refs(r.content, found);
+        for (const n of found) (usedBy[n] ??= []).push(o);
+      }
+      for (const [name, s] of Object.entries(spec.components?.schemas || {})) for (const n of refs(s)) if (n !== name) (partOf[n] ??= []).push(name);
+      return { usedBy, partOf };
+    }
+    function exampleFor(ops, code, field) {
+      for (const o of ops) {
+        const ex = o.responses?.[code]?.content?.['application/json']?.example;
+        if (ex !== undefined && (!field || ex[field] !== undefined)) return ex;
+      }
+      return null;
+    }
+
+    function render() {
+      const g = spec['x-panduan'] || { auth: { jenis: 'Bearer JWT', langkah: [] }, aturan: [], peran: [] };
+      M = Alur.model(spec);
+      const ops = operations();
+      const file = '/spec/tokoqa.json';
+      const schemas = spec.components?.schemas || {};
+      const firstSentence = (s) => { const m = String(s).match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(s)).trim(); };
+      const more = (title, note, body) => `<details class="ov-more"><summary><i class="ph ph-caret-right" aria-hidden="true"></i><strong>${title}</strong><span class="sum-note">${note}</span></summary><div class="ov-body">${body}</div></details>`;
+
+      $('#content').innerHTML = `
+        <section class="card overview" aria-labelledby="ov-title">
+          <div class="ov-top">
+            <h2 id="ov-title">${esc(spec.info?.title || 'TokoQA API')} <span class="chip">${esc(spec.info?.version || '1.0')}</span></h2>
+            <dl class="facts">
+              <div><dt>Base URL</dt><dd><code>${esc(location.origin)}</code></dd></div>
+              <div><dt>Login</dt><dd>${esc(g.auth.jenis)}</dd></div>
+              <div><dt>Endpoint</dt><dd data-testid="op-count">${ops.length}</dd></div>
+              <div><dt>Format data</dt><dd>JSON (UTF-8)</dd></div>
+            </dl>
+            <div class="ov-actions">
+              <a class="btn secondary sm" href="api.html"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i>Coba di API Lab</a>
+              <a class="btn ghost sm" href="${file}" download="tokoqa.openapi.json" data-testid="download-spec-btn"><i class="ph ph-download-simple" aria-hidden="true"></i>Unduh OpenAPI JSON</a>
+            </div>
+          </div>
+          ${more(`Tentang ${esc(spec.info?.title)}`, esc(firstSentence(spec.info?.description || '')), `<p>${esc(spec.info?.description || '')}</p>`)}
+          ${more('Cara login', `${g.auth.langkah.length} langkah: ${esc(g.auth.jenis)}`, `<ol class="steps">${g.auth.langkah.map((l) => `<li><span>${esc(l)}</span></li>`).join('')}</ol>`)}
+          ${more('Aturan umum', `${g.aturan.length} aturan, misalnya: ${esc(firstSentence(g.aturan[0] || ''))}`, `<ul class="plain">${g.aturan.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`)}
+        </section>
+
+        <div class="tabs scroll-cue" role="tablist" aria-label="Bagian kontrak">
+          <button type="button" role="tab" id="tab-endpoint" aria-controls="panel-endpoint" data-tab="endpoint" data-testid="tab-endpoint"><i class="ph ph-list-bullets" aria-hidden="true"></i>Endpoint <span class="count">${ops.length}</span></button>
+          <button type="button" role="tab" id="tab-akses" aria-controls="panel-akses" data-tab="akses" data-testid="tab-akses"><i class="ph ph-users" aria-hidden="true"></i>Peran dan akses</button>
+          <button type="button" role="tab" id="tab-status" aria-controls="panel-status" data-tab="status" data-testid="tab-status"><i class="ph ph-traffic-signal" aria-hidden="true"></i>Kode status</button>
+          <button type="button" role="tab" id="tab-skema" aria-controls="panel-skema" data-tab="skema" data-testid="tab-skema"><i class="ph ph-brackets-curly" aria-hidden="true"></i>Skema data <span class="count">${Object.keys(schemas).length}</span></button>
+        </div>
+
+        <section role="tabpanel" id="panel-endpoint" aria-labelledby="tab-endpoint" tabindex="0">${renderEndpoints()}</section>
+        <section role="tabpanel" id="panel-akses" aria-labelledby="tab-akses" tabindex="0" hidden>${renderAccess(ops)}</section>
+        <section role="tabpanel" id="panel-status" aria-labelledby="tab-status" tabindex="0" hidden>${renderStatus(ops)}</section>
+        <section role="tabpanel" id="panel-skema" aria-labelledby="tab-skema" tabindex="0" hidden>${renderSchemas(ops)}</section>`;
+      applySorot();
+      fitMap();
+      openFromHash(true);
+    }
+
+    function renderEndpoints() {
+      const group = (key, title, note, list) => (!list.length ? '' : `
+        <section class="step-group" data-group="${key}" aria-labelledby="g-${key}">
+          <h3 class="g-label" id="g-${key}"><span class="cap">${title}</span>${note ? `<span class="g-note">${note}</span>` : ''}</h3>
+          <div class="step-grid">${list.map(renderStep).join('')}</div>
+        </section>`);
+      return `
+        <div class="ep-wrap" id="ep-wrap">
+          <div class="flow-tools">
+            <div class="sorot"><span class="sorot-label" id="sorot-label">Sorot peran</span>
+              <div class="role-seg" role="group" aria-labelledby="sorot-label">${['', ...M.jalur].map((p) => `<button type="button" data-sorot="${p}" aria-pressed="${p === sorot}"><i class="ph ph-check" aria-hidden="true"></i>${p ? esc(roleName(p)) : 'Semua'}</button>`).join('')}</div>
+            </div>
+            <div class="field"><label for="ep-search">Cari endpoint</label><input id="ep-search" type="search" placeholder="Misalnya: cart, pesanan, atau 409" autocomplete="off" data-testid="spec-search"></div>
+          </div>
+          <p class="flow-lead">${esc(M.ringkas)}</p>
+          ${renderMap()}
+          ${renderCompact()}
+          <div class="ep-layout">
+            <div class="ep-main" id="ep-main">
+              <div class="dim-sum" id="dim-sum" hidden></div>
+              <p class="empty-search" id="empty-search" hidden>Tidak ada endpoint yang cocok. Coba kata kunci lain.</p>
+              ${group('urut', 'Berurutan', '', M.urut)}
+              ${group('kapan', 'Kapan saja', 'boleh dijalankan tanpa urutan', M.kapan)}
+              ${group('bantu', 'Alat bantu', 'di luar alur, untuk latihan', M.bantu)}
+            </div>
+            <dialog class="ep-panel" id="ep-panel" aria-labelledby="ep-panel-title"></dialog>
+          </div>
+        </div>`;
+    }
+
+    function renderMap() {
+      const seq = M.urut;
+      const any = M.kapan;
+      const all = [...seq, ...any];
+      const col = {};
+      seq.forEach((l, i) => (col[l.no] = 2 + i));
+      any.forEach((l, i) => (col[l.no] = 2 + i));
+      const laneRow = (j) => 2 + M.jalur.indexOf(j) * 2;
+      const kapanJalur = M.jalur.filter((j) => any.some((l) => l.jalur.includes(j)));
+      const rowOf = (l, j) => (l.kapanSaja ? 6 + kapanJalur.indexOf(j) : laneRow(j));
+      const top = M.jalur[0];
+      const n = Math.max(seq.length, any.length, 1);
+      const rows = `auto auto 64px auto${kapanJalur.length ? ` auto${' auto'.repeat(kapanJalur.length)}` : ''}`;
+      let grid = `<span class="cap" style="grid-row:1;grid-column:2/-1">Berurutan</span>`;
+      for (const j of M.jalur) grid += `<div class="fm-band" style="grid-row:${laneRow(j)}"></div><span class="rc fm-lane tone-${Alur.nada(j)}" data-jalur="${j}" style="grid-row:${laneRow(j)}">${esc(roleName(j))}</span>`;
+      if (kapanJalur.length) {
+        grid += `<span class="cap kapan" style="grid-row:5;grid-column:2/-1">Kapan saja<span class="g-note">boleh tanpa urutan</span></span>`;
+        kapanJalur.forEach((j, i) => (grid += `<div class="fm-band" style="grid-row:${6 + i}"></div><span class="rc fm-lane tone-${Alur.nada(j)}" data-jalur="${j}" style="grid-row:${6 + i}">${esc(roleName(j))}</span>`));
+      }
+      for (const l of all) {
+        l.jalur.forEach((j, i) => {
+          const linked = all.some((x) => col[x.no] === col[l.no] + 1 && !x.kapanSaja === !l.kapanSaja && x.jalur.includes(j));
+          const dup = i > 0 ? ' tabindex="-1" aria-hidden="true"' : ` aria-label="Langkah ${l.no}: ${esc(l.judul)}"`;
+          grid += `<button type="button" class="fm-step tone-${Alur.nadaLangkah(l)}${linked ? ' joined' : ''}${l.cabang ? ' cabang' : ''}" data-goto="${l.id}" data-step-ref="${l.id}"${dup} style="grid-row:${rowOf(l, j)};grid-column:${col[l.no]}"><span class="n">${l.no}</span><span class="t">${esc(l.pendek)}</span></button>`;
+        });
+      }
+      const masuk = new Set(M.serah.map((s) => s.ke));
+      const keluar = new Set(M.serah.map((s) => s.dari));
+      const titik = (no, isKeluar) => (masuk.has(no) && keluar.has(no) ? (isKeluar ? 0.65 : 0.35) : 0.5);
+      for (const s of M.serah) {
+        if (s.dariJalur === s.keJalur) continue;
+        const a = col[s.dari];
+        const b = col[s.ke];
+        const lo = Math.min(a, b);
+        const k = Math.max(a, b) - lo + 1;
+        const x1 = ((a - lo + titik(s.dari, true)) / k) * 100;
+        const x2 = ((b - lo + titik(s.ke, false)) / k) * 100;
+        const arah = s.dariJalur === top ? 'dn' : 'up';
+        const pos = `--x1:${x1}%;--x2:${x2}%;--hl:${Math.min(x1, x2)}%;--hw:${Math.abs(x2 - x1)}%`;
+        grid += `<div class="fm-serah ${arah} ${x2 >= x1 ? 'kanan' : 'kiri'}" aria-hidden="true" title="Serah terima dari langkah ${s.dari} ke langkah ${s.ke}: ${esc(s.label)}" style="grid-row:3;grid-column:${lo}/${lo + k};${pos}"><i class="v src"></i><i class="h"></i><i class="v dst"></i><i class="tip"></i><span class="lbl">${esc(s.label)}</span></div>`;
+      }
+      const cabang = all.filter((l) => l.cabang);
+      const legend = `<div class="fm-legend">${M.jalur.map((j) => `<span><i class="sw tone-${Alur.nada(j)}" aria-hidden="true"></i>${esc(roleName(j))}</span>`).join('')}${all.some((l) => Alur.nadaLangkah(l) === 'n') ? '<span><i class="sw tone-n" aria-hidden="true"></i>Dua peran atau tanpa login</span>' : ''}${M.serah.length ? '<span><i class="arrow" aria-hidden="true"></i>Serah terima: peran berikutnya melanjutkan dari sini</span>' : ''}</div>`;
+      const handoff = (l) => M.serah.filter((s) => s.dari === l.no).map((s) => `<li class="fm-handoff"><i class="ph ph-arrow-elbow-down-right" aria-hidden="true"></i>serah ke ${esc(roleName(s.keJalur))}: ${esc(s.label)}</li>`).join('');
+      const li = (l) => `<li><button type="button" class="fm-li tone-${Alur.nadaLangkah(l)}" data-goto="${l.id}" data-step-ref="${l.id}"><span class="bar" aria-hidden="true"></span><span class="n">${l.no}</span>${esc(l.judul)}${l.cabang ? '<span class="tag">cabang</span>' : ''}</button></li>${handoff(l)}`;
+      return `
+        <nav class="flow-map" aria-label="Peta alur">
+          <div class="fm-full">
+            <div class="fm-top"><span class="cap">Peta alur · klik langkah untuk melompat</span><button type="button" class="secondary sm fm-shut" data-map-toggle>Ringkas peta <i class="ph ph-caret-up" aria-hidden="true"></i></button></div>
+            <div class="fm-grid" data-cols="${n}" style="grid-template-columns:108px repeat(${n}, minmax(0, 1fr));grid-template-rows:${rows}">${grid}</div>
+            ${legend}
+            ${cabang.map((l) => `<p class="fm-note"><i class="sw" aria-hidden="true"></i>Langkah ${l.no} bergaris putus-putus adalah cabang. ${esc(l.cabang)}</p>`).join('')}
+          </div>
+          <div class="fm-acc">
+            <button type="button" class="fm-toggle" aria-expanded="false" aria-controls="fm-list"><i class="ph ph-path" aria-hidden="true"></i><strong>Peta alur</strong><span class="sub">${all.length} langkah · ketuk untuk melompat</span><i class="ph ph-caret-down caret" aria-hidden="true"></i></button>
+            <ol class="fm-list" id="fm-list" hidden>
+              ${seq.map(li).join('')}
+              ${any.length ? `<li class="fm-sep cap">Kapan saja</li>${any.map(li).join('')}` : ''}
+            </ol>
+          </div>
+        </nav>`;
+    }
+
+    let mapObserver;
+    function fitMap() {
+      const map = $('.flow-map');
+      mapObserver?.disconnect();
+      if (!map) return;
+      const grid = $('.fm-grid', map);
+      if (!grid) return;
+      const ctx = document.createElement('canvas').getContext('2d');
+      const lebar = (el, teks) => { ctx.font = getComputedStyle(el).font; return ctx.measureText(teks).width; };
+      const duaBaris = (el, teks) => {
+        const w = teks.split(' ');
+        let min = lebar(el, teks);
+        for (let i = 1; i < w.length; i++) min = Math.min(min, Math.max(lebar(el, w.slice(0, i).join(' ')), lebar(el, w.slice(i).join(' '))));
+        return min;
+      };
+      const step = $('.fm-step .t', map);
+      if (!step) return;
+      const kotak = M.langkah.filter((l) => l.no !== undefined).map((l) => duaBaris(step, l.pendek) + 45);
+      const kolom = Math.max(104, ...kotak);
+      const perlu = 108 + Number(grid.dataset.cols) * kolom + 26;
+      mapObserver = new ResizeObserver(() => map.classList.toggle('is-narrow', map.clientWidth > 0 && map.clientWidth < perlu));
+      mapObserver.observe(map);
+    }
+
+    function renderCompact() {
+      const dot = (l) => `<button type="button" class="fm-dot tone-${Alur.nadaLangkah(l)}" data-goto="${l.id}" data-step-ref="${l.id}" aria-label="Langkah ${l.no}: ${esc(l.judul)}" title="${l.no} ${esc(l.judul)}"><span class="n">${l.no}</span><span class="nm">${esc(l.judul)}</span></button>`;
+      return `
+        <div class="fm-compact" role="navigation" aria-label="Peta alur ringkas">
+          <span class="cap">Peta alur</span>${M.urut.map(dot).join('')}
+          ${M.kapan.length ? `<span class="fm-vdiv" aria-hidden="true"></span><span class="cap">Kapan saja</span>${M.kapan.map(dot).join('')}` : ''}
+          <button type="button" class="secondary sm fm-open" data-map-toggle aria-expanded="false">Buka peta <i class="ph ph-caret-down" aria-hidden="true"></i></button>
+        </div>`;
+    }
+
+    function renderStep(l) {
+      const masuk = M.serah.find((s) => s.ke === l.no);
+      const num = l.no !== undefined;
+      return `<article class="step" id="${l.id}" data-testid="step" aria-labelledby="${l.id}-t">
+        <div class="s-top">${num ? `<span class="s-no" aria-hidden="true">${l.no}</span>` : ''}<h3 id="${l.id}-t" tabindex="-1">${num ? `<span class="sr-only">Langkah ${l.no}: </span>` : ''}${esc(l.judul)}</h3>
+          ${masuk ? `<span class="chip warn">lanjutan langkah ${masuk.dari}</span>` : ''}${l.cabang ? `<span class="chip warn" title="${esc(l.cabang)}">cabang</span>` : ''}</div>
+        <div class="s-roles">${l.peran.map(roleChip).join('')}</div>
+        <p class="s-desc">${esc(l.ket)}</p>
+        <p class="s-meta">Butuh: ${esc(l.butuh)} · Berikutnya: ${esc(l.lanjut)}</p>
+        <ul class="s-eps">${l.ops.map((id) => renderRow(M.ops[id], l)).join('')}</ul>
+      </article>`;
+    }
+
+    function renderRow(o, l) {
+      if (!o) return '';
+      const also = M.diLangkah[o.operationId]?.filter((x) => x !== l && x.no !== undefined).map((x) => x.no) || [];
+      const search = `${o.method} ${o.path} ${o.summary} ${o.operationId} ${o['x-roles']?.map(roleName).join(' ')} ${Object.keys(o.responses || {}).join(' ')}`.toLowerCase();
+      return `<li><button type="button" class="ep-row" data-op="${o.operationId}" data-search="${esc(search)}" aria-controls="ep-panel" aria-expanded="false" title="${esc(o.summary)}" data-testid="endpoint">
+        <span class="m ${o.method.toUpperCase()}">${o.method.toUpperCase()}</span><span class="path">${pathHtml(o.path)}</span><span class="sr-only">, ${esc(o.summary)}</span>
+        ${also.length ? `<span class="chip warn also" title="Endpoint ini juga dipakai di langkah ${also.join(' dan ')}"><span class="sr-only">, </span>juga di ${also.join(' dan ')}</span>` : ''}</button></li>`;
+    }
+
+    function renderDetail(o) {
+      const scheme = o.security?.length ? Object.keys(o.security[0])[0] : null;
+      const params = o.parameters ?? [];
+      const body = o.requestBody?.content?.['application/json'];
+      const entries = Object.entries(o.responses || {});
+      const okList = entries.filter(([c]) => c.startsWith('2'));
+      const failList = entries.filter(([c]) => !c.startsWith('2'));
+      const coba = o['x-coba'] ?? {};
+      const bodyExample = body?.example ?? coba.body;
+      const requestLines = [
+        `<span class="hl">${o.method.toUpperCase()}</span> ${esc(coba.path ?? o.path)}`,
+        scheme && AUTH[scheme] ? esc(AUTH[scheme].header) : '',
+        body ? 'Content-Type: application/json' : '',
+      ].filter(Boolean).join('\n') + (bodyExample !== undefined ? `\n\n${pretty(bodyExample)}` : '');
+      const steps = M.diLangkah[o.operationId]?.map((l) => (l.no !== undefined ? `Langkah ${l.no}` : l.judul)).join(' dan ') || '';
+      const lang = ApiKode.bahasa();
+
+      const where = (p) => (p.in === 'path' ? 'di path' : p.in === 'query' ? 'di query' : p.in);
+      const paramTable = params.length ? `<div><p class="sub">Parameter</p><div class="flds">${params.map((p) => fieldBlock({ name: p.name, where: where(p), schema: p.schema, required: p.required, desc: p.description, example: p.example })).join('')}</div></div>` : '';
+      const bodyPart = body ? `<div><p class="sub">Body (JSON)</p>${bodyTables(body.schema, true)}</div>` : '';
+
+      const okPart = okList.map(([code, r]) => {
+        const c = r.content?.['application/json'];
+        const hdr = Object.entries(r.headers ?? {}).map(([h, d]) => `<p class="hint">Header <code>${esc(h)}</code>: ${esc(d.description)}</p>`).join('');
+        const shape = c ? `<p class="hint">Bentuk data: ${typeOf(c.schema).label}</p>` : '<p class="hint">Tanpa body.</p>';
+        return `<div class="split"><div>
+            <div class="ok-line"><span class="${stClass(code)}">${code}</span><span>${esc(r.description)}</span></div>${hdr}${shape}
+          </div>
+          <div class="ex-box">${c?.example !== undefined ? `<p class="sub"><span>Contoh respons ${code}</span></p><pre class="ex">${pretty(c.example)}</pre>` : ''}</div></div>`;
+      }).join('');
+
+      const failPart = failList.map(([code, r]) => {
+        const ex = r.content?.['application/json']?.example;
+        const hdr = Object.keys(r.headers ?? {}).map((h) => `Header ${h}`).join(', ');
+        return `<details class="fail" data-status="${code}"><summary><span class="${stClass(code)}">${code}</span><span>${esc(r.description)}${hdr ? ` <span class="muted">(${esc(hdr)})</span>` : ''}</span>
+            ${ex !== undefined ? '<span class="see"><span class="open">Lihat contoh</span><span class="close">Tutup</span></span>' : '<span></span>'}</summary>
+          ${ex !== undefined ? `<pre class="ex">${pretty(ex)}</pre>` : ''}</details>`;
+      }).join('');
+
+      return `
+        <div class="pn-handle" aria-hidden="true"></div>
+        <div class="pn-head">
+          <span class="m ${o.method.toUpperCase()}">${o.method.toUpperCase()}</span>
+          <h2 id="ep-panel-title" tabindex="-1"><span class="sr-only">Detail endpoint </span><span class="path">${pathHtml(o.path)}</span></h2>
+          <button type="button" class="pn-close" data-close-panel aria-label="Tutup detail (Esc)"><i class="ph ph-x" aria-hidden="true"></i><kbd aria-hidden="true">Esc</kbd></button>
+        </div>
+        <p class="pn-sub"><span>${esc(steps)} · ${esc(o.summary)}</span>${o['x-roles']?.map(roleChip).join('')}</p>
+        <div class="pn-link"><i class="ph ph-link-simple" aria-hidden="true"></i><code>#${o.operationId}</code><button type="button" class="link" data-copy-link>Salin tautan</button></div>
+        <div class="pn-body">
+          <div class="op-meta">
+            <span><i class="ph ph-users" aria-hidden="true"></i><strong>Boleh dipanggil:</strong> ${o['x-roles']?.map(roleName).map(esc).join(', ')}</span>
+            <span><i class="ph ${scheme ? 'ph-lock-simple' : 'ph-globe'}" aria-hidden="true"></i><strong>Login:</strong> ${scheme && AUTH[scheme] ? esc(AUTH[scheme].text) : 'tidak perlu'}</span>
+          </div>
+          ${o.description ? `<p class="op-desc">${esc(o.description)}</p>` : ''}
+          <div class="blk"><h4><i class="ph ph-arrow-up-right" aria-hidden="true"></i>Yang dikirim</h4>
+            <div class="split">
+              <div class="pile">${paramTable}${bodyPart}${!paramTable && !bodyPart ? '<p class="none">Tidak ada parameter atau body. Cukup panggil endpoint-nya.</p>' : ''}</div>
+              <div class="ex-box"><p class="sub"><span>Contoh request</span></p><pre class="ex">${requestLines}</pre></div>
+            </div>
+          </div>
+          <div class="blk"><h4><i class="ph ph-check-circle" aria-hidden="true"></i>Kalau berhasil</h4><div class="pile">${okPart}</div></div>
+          ${failList.length ? `<div class="blk"><h4><i class="ph ph-warning-circle" aria-hidden="true"></i>Kalau gagal</h4><div class="fails">${failPart}</div></div>` : ''}
+          ${o['x-rules'] ? `<div class="blk"><h4><i class="ph ph-list-checks" aria-hidden="true"></i>Aturan yang perlu diuji</h4><ul class="rules">${o['x-rules'].map((r) => `<li>${esc(r)}</li>`).join('')}</ul></div>` : ''}
+        </div>
+        <div class="op-foot">
+          <a class="btn sm" href="api.html?op=${o.operationId}"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i>Coba di API Lab</a>
+          <button type="button" class="secondary sm" data-copy-code><i class="ph ph-copy" aria-hidden="true"></i>Salin kode ${lang === 'ts' ? 'TypeScript' : 'Python'}</button>
+          <span class="muted" id="copy-msg" role="status"></span>
+        </div>`;
+    }
+
+    function codeForOp(o) {
+      const coba = o['x-coba'] ?? {};
+      const example = o.requestBody?.content?.['application/json']?.example ?? coba.body;
+      return ApiKode.kode({
+        lang: ApiKode.bahasa(),
+        method: o.method,
+        path: ApiKode.isi(coba.path ?? o.path),
+        bodyText: example !== undefined ? JSON.stringify(ApiKode.isi(example)) : '',
+        pakaiAuth: o.security && o.security.length > 0,
+        origin: location.origin,
+      });
+    }
+
+    function applySorot() {
+      if (!$('#ep-wrap')) return;
+      $$('[data-sorot]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sorot === sorot)));
+      const dim = M.langkah.filter((l) => !Alur.disorot(l, sorot));
+      const dimIds = new Set(dim.map((l) => l.id));
+      $$('[data-step-ref]').forEach((el) => el.classList.toggle('dim', dimIds.has(el.dataset.stepRef)));
+      $$('.fm-lane').forEach((el) => el.classList.toggle('dim', !!sorot && el.dataset.jalur !== sorot));
+      $$('.step').forEach((c) => (c.dataset.dim = dimIds.has(c.id) ? '1' : ''));
+      const sum = $('#dim-sum');
+      if (dim.length) {
+        const who = [...new Set(dim.flatMap((l) => l.jalur))].map((j) => roleName(j).toLowerCase()).join(' dan ');
+        sum.innerHTML = `<i class="ph ph-list-dashes" aria-hidden="true"></i>
+          <div class="txt"><strong>${dim.length} langkah ${esc(who)} ${tampilDim ? 'ikut ditampilkan' : 'diringkas'}</strong><span>${dim.map((l) => `${l.no} ${esc(l.judul)}`).join(' · ')}</span></div>
+          <button type="button" class="secondary sm" data-dim-toggle aria-expanded="${tampilDim}">${tampilDim ? 'Ringkas lagi' : 'Tampilkan'} <i class="ph ph-caret-${tampilDim ? 'up' : 'down'}" aria-hidden="true"></i></button>`;
+      }
+      sum.dataset.on = dim.length ? '1' : '';
+      filterSteps();
+    }
+
+    function filterSteps() {
+      const q = ($('#ep-search')?.value ?? '').trim().toLowerCase();
+      let shown = 0;
+      $$('.step').forEach((c) => {
+        let rows = 0;
+        $$('.ep-row', c).forEach((r) => { const hit = !q || r.dataset.search.includes(q); r.closest('li').hidden = !hit; rows += hit; });
+        c.hidden = (q ? rows === 0 : !!c.dataset.dim && !tampilDim);
+        if (!c.hidden) shown += rows;
+      });
+      $$('.step-group').forEach((g) => (g.hidden = !$$('.step', g).some((c) => !c.hidden)));
+      $('#dim-sum').hidden = !!q || !$('#dim-sum').dataset.on;
+      $('#empty-search').hidden = !q || shown > 0;
+    }
+
+    function gotoStep(id) {
+      const c = document.getElementById(id);
+      if (!c) return;
+      if (c.hidden && $('#ep-search').value) { $('#ep-search').value = ''; filterSteps(); }
+      if (c.hidden && c.dataset.dim) { tampilDim = true; applySorot(); }
+      c.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+      c.classList.remove('flash');
+      void c.offsetWidth;
+      c.classList.add('flash');
+      $('h3', c).focus({ preventScroll: true });
+    }
+
+    function openPanel(id, { trigger = null, nav = 'push' } = {}) {
+      const o = M.ops[id];
+      const dlg = $('#ep-panel');
+      if (!o || !dlg) return;
+      const wasOpen = !!openOp;
+      dlg.innerHTML = renderDetail(o);
+      $('#ep-wrap').classList.add('has-panel');
+      const row = trigger ?? $$(`.ep-row[data-op="${id}"]`).find((r) => !r.closest('[hidden]')) ?? $(`.ep-row[data-op="${id}"]`);
+      $$('.ep-row').forEach((r) => {
+        r.classList.toggle('is-active', r.dataset.op === id);
+        r.setAttribute('aria-expanded', String(r === row));
+      });
+      const stepIds = M.diLangkah[id]?.map((l) => l.id) || [];
+      $$('[data-step-ref]').forEach((el) => el.classList.toggle('is-current', stepIds.includes(el.dataset.stepRef)));
+      if (dlg.open && dlg.matches(':modal') !== sheetMq.matches) dlg.close();
+      if (!dlg.open) (sheetMq.matches ? dlg.showModal() : dlg.show());
+      const url = `#${id}`;
+      if (nav === 'push' && !wasOpen) { history.pushState(null, '', url); pushed = true; }
+      else if (nav !== 'none') history.replaceState(null, '', url);
+      openOp = id;
+      lastTrigger = row;
+      dlg.scrollTop = 0;
+      fitPanel();
+      $('#ep-panel-title').focus({ preventScroll: true });
+    }
+
+    function fitPanel() {
+      const dlg = $('#ep-panel');
+      if (!dlg) return;
+      if (!dlg.open || sheetMq.matches) { dlg.style.maxHeight = ''; return; }
+      const top = $('#ep-wrap')?.classList.contains('map-open') ? 92 : 150;
+      const sisa = Math.max(0, innerHeight - ($('.ep-layout')?.getBoundingClientRect().bottom || innerHeight));
+      dlg.style.maxHeight = `${Math.max(240, innerHeight - top - 16 - sisa)}px`;
+    }
+    let fitFrame = 0;
+    const fitSoon = () => { cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(fitPanel); };
+    window.addEventListener('scroll', fitSoon, { passive: true });
+    window.addEventListener('resize', fitSoon);
+
+    function closePanel({ fromHistory = false } = {}) {
+      if (!openOp) return;
+      const id = openOp;
+      const dlg = $('#ep-panel');
+      if (dlg?.open) dlg.close();
+      if (dlg) dlg.style.maxHeight = '';
+      $('#ep-wrap')?.classList.remove('has-panel', 'map-open');
+      $$('.ep-row').forEach((r) => { r.classList.remove('is-active'); r.setAttribute('aria-expanded', 'false'); });
+      $$('[data-step-ref]').forEach((el) => el.classList.remove('is-current'));
+      $$('[data-map-toggle]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      openOp = null;
+      if (!fromHistory) {
+        if (pushed) history.back();
+        else history.replaceState(null, '', location.pathname);
+      }
+      pushed = false;
+      const back = lastTrigger && document.contains(lastTrigger) && !lastTrigger.closest('[hidden]')
+        ? lastTrigger : $$(`.ep-row[data-op="${id}"]`).find((r) => !r.closest('[hidden]'));
+      lastTrigger = null;
+      if (tab === 'endpoint') back?.focus({ preventScroll: true });
+    }
+
+    function revealOp(id) {
+      if (!M.diLangkah[id]?.some((l) => Alur.disorot(l, sorot))) { tampilDim = true; applySorot(); }
+      openPanel(id, { nav: 'none' });
+      const row = $$(`.ep-row[data-op="${id}"]`).find((r) => !r.closest('[hidden]'));
+      requestAnimationFrame(() => row?.scrollIntoView({ block: 'center' }));
+    }
+
+    function renderAccess(ops) {
+      const g = spec['x-panduan'] || { peran: [] };
+      const reach = (code) => ops.filter((o) => o['x-roles']?.includes(code) || o['x-roles']?.includes('publik')).length;
+      return `
+        <p class="lead">Setiap endpoint hanya boleh dipanggil peran tertentu. Peran mengikuti akun yang login. Tabel di bawah menunjukkan hak akses TokoQA untuk peran Customer dan Admin.</p>
+        <div class="roles">${g.peran.map((p) => `
+          <article class="card role"><h3><i class="ph ${ROLE_ICON[p.kode] ?? 'ph-user'}" aria-hidden="true"></i>${esc(p.nama)} <span class="chip">${esc(p.kode)}</span></h3>
+            <p>${esc(p.ket)}</p><p class="reach">Bisa memanggil ${reach(p.kode)} dari ${ops.length} endpoint.</p></article>`).join('')}</div>
+        <div class="legend" aria-label="Keterangan tabel">
+          <span><span class="yes"><i class="ph ph-check" aria-hidden="true"></i>Boleh</span> peran itu bisa memanggil</span>
+          <span><span class="no">401</span> ditolak karena belum login</span>
+          <span><span class="no">403</span> sudah login, tapi perannya tidak berhak</span>
+        </div>
+        <div class="table-wrap"><table class="t matrix" data-testid="access-matrix"><caption class="sr-only">Hak akses setiap peran per endpoint</caption>
+          <thead><tr><th>Endpoint</th>${g.peran.map((p) => `<th>${esc(p.nama)}</th>`).join('')}</tr></thead>
+          ${M.langkah.map((l) => ({ l, list: ops.filter((o) => firstStep(o) === l) })).filter((x) => x.list.length).map(({ l, list }) => `<tbody><tr class="grp-row"><th colspan="${g.peran.length + 1}" scope="colgroup">${esc(stepLabel(l))}</th></tr>
+            ${list.map((o) => `<tr><td><a class="ep" href="#${o.operationId}"><span class="m ${o.method.toUpperCase()}">${o.method.toUpperCase()}</span><span><span class="path">${pathHtml(o.path)}</span><small>${esc(o.summary)}</small></span></a></td>
+              ${g.peran.map((p) => `<td>${accessCell(o, p.kode)}</td>`).join('')}</tr>`).join('')}</tbody>`).join('')}
+        </table></div>`;
+    }
+
+    function renderStatus(ops) {
+      const codes = [...new Set(ops.flatMap((o) => Object.keys(o.responses || {})))].sort();
+      const reasons = spec.components?.schemas?.Error?.properties?.reason?.enum ?? ['missing', 'invalid', 'expired', 'role'];
+      const errEx = exampleFor(ops, '401', 'reason') ?? exampleFor(ops, '403', 'reason') ?? exampleFor(ops, '401') ?? exampleFor(ops, '404');
+      const valEx = exampleFor(ops, '422');
+      return `
+        <p class="lead">Semua kode status yang bisa keluar dari API TokoQA. Pastikan pengujian memeriksa status code beserta field <code>reason</code> (401/403) atau <code>fields</code> (422).</p>
+        <section class="card err-shape" aria-labelledby="err-title">
+          <h3 id="err-title">Bentuk respons gagal</h3>
+          <p>Semua respons gagal berbentuk <a href="#skema-Error">Error</a>: selalu ada <code>error</code> (pesan deskriptif). Respons 422 memakai <a href="#skema-ValidationError">ValidationError</a> yang menambahkan <code>fields</code>.</p>
+          <div class="two">
+            ${errEx ? `<div><p class="sub">Contoh Error</p><pre class="ex">${pretty(errEx)}</pre></div>` : ''}
+            ${valEx ? `<div><p class="sub">Contoh ValidationError (422)</p><pre class="ex">${pretty(valEx)}</pre></div>` : ''}
+          </div>
+          ${reasons.length ? `<p class="sub">Arti setiap reason</p><div class="table-wrap"><table class="t"><caption class="sr-only">Arti setiap reason</caption>
+            <thead><tr><th>reason</th><th>Status</th><th>Artinya</th></tr></thead><tbody>
+            ${reasons.map((r) => `<tr><td class="nm">${esc(r)}</td><td><span class="${stClass(REASONS[r]?.[0] ?? '4')}">${REASONS[r]?.[0] ?? '-'}</span></td><td>${esc(REASONS[r]?.[1] ?? '')}</td></tr>`).join('')}
+          </tbody></table></div>` : ''}
+        </section>
+        <div class="table-wrap"><table class="t status-tbl"><caption class="sr-only">Daftar kode status</caption>
+          <thead><tr><th>Status</th><th>Artinya</th><th>Dipakai di</th></tr></thead><tbody>
+          ${codes.map((c) => {
+            const list = ops.filter((o) => o.responses?.[c]);
+            return `<tr><td><span class="${stClass(c)}">${c}</span><span class="nm2">${STATUS[c]?.[0] ?? ''}</span></td><td>${STATUS[c]?.[1] ?? ''}</td>
+              <td><details class="used"><summary>${list.length} endpoint</summary><ul>${list.map((o) => `<li><a href="#${o.operationId}"><span class="m ${o.method.toUpperCase()}">${o.method.toUpperCase()}</span><span class="path">${pathHtml(o.path)}</span></a></li>`).join('')}</ul></details></td></tr>`;
+          }).join('')}
+        </tbody></table></div>`;
+    }
+
+    function renderSchemas(ops) {
+      const { usedBy, partOf } = schemaUsage(ops);
+      const entries = Object.entries(spec.components?.schemas || {});
+      return `
+        <p class="lead">Bentuk objek data yang dikirim dan diterima oleh API TokoQA.</p>
+        <div class="sk-layout">
+          <nav class="sk-index" aria-label="Daftar skema"><p>${entries.length} skema</p><ul>${entries.map(([n]) => `<li><a href="#skema-${n}">${n}</a></li>`).join('')}</ul></nav>
+          <div>${entries.map(([name, s]) => {
+            const uses = [...new Map((usedBy[name] ?? []).map((o) => [o.operationId, o])).values()];
+            const parents = partOf[name] ?? [];
+            return `<article class="card schema" id="skema-${name}" data-testid="schema">
+              <div class="schema-head"><h3>${name}</h3>${s.description ? `<p>${esc(s.description)}</p>` : ''}
+                ${uses.length > 6 ? `<div class="uses"><span>Dipakai di ${uses.length} endpoint.</span></div>` : uses.length || parents.length ? `<div class="uses"><span>Dipakai di:</span>${uses.map((o) => `<a href="#${o.operationId}">${o.method.toUpperCase()} ${esc(o.path.replace(PREFIX, '') || '/')}</a>`).join('')}${parents.map((p) => `<a href="#skema-${p}">bagian dari ${p}</a>`).join('')}</div>` : ''}
+              </div>
+              ${s.properties ? fieldsTable(s, { reqLabel: 'Selalu ada', yes: 'Ya', no: 'Tidak selalu', caption: `Field ${name}` }) : ''}
+            </article>`;
+          }).join('')}</div>
+        </div>`;
+    }
+
+    function showTab(name, focus = false) {
+      if (name !== 'endpoint' && openOp) closePanel({ fromHistory: true });
+      tab = name;
+      $$('[data-tab]').forEach((b) => {
+        const on = b.dataset.tab === name;
+        b.setAttribute('aria-selected', String(on));
+        b.tabIndex = on ? 0 : -1;
+        if (on && focus) b.focus({ preventScroll: true });
+        if (on) { const bar = b.parentElement; bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: reduceMotion.matches ? 'auto' : 'smooth' }); }
+      });
+      TABS.forEach((t) => { const p = $(`#panel-${t}`); if (p) p.hidden = t !== name; });
+    }
+
+    function openFromHash(initial = false) {
+      let id = decodeURIComponent(location.hash.slice(1));
+      id = OLD_HASH[id] ?? id;
+      if (!id || TABS.includes(id)) {
+        closePanel({ fromHistory: true });
+        return showTab(id || (initial ? tab : 'endpoint'));
+      }
+      if (M.ops[id]) { showTab('endpoint'); revealOp(id); return; }
+      const el = document.getElementById(id);
+      if (!el) return showTab(tab);
+      if (el.matches('.step')) { showTab('endpoint'); requestAnimationFrame(() => gotoStep(id)); return; }
+      if (id.startsWith('skema-')) showTab('skema');
+      requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }));
+    }
+
+    async function load() {
+      $('#content').innerHTML = '<p class="muted">Memuat kontrak...</p>';
+      sorot = '';
+      tampilDim = false;
+      openOp = null;
+      pushed = false;
+      lastTrigger = null;
+      try {
+        const res = await fetch('/spec/tokoqa.json');
+        spec = await res.json();
+        render();
+      } catch {
+        $('#content').innerHTML = '<p class="alert" role="alert">Kontrak tidak bisa dimuat. Pastikan file /spec/tokoqa.json tersedia.</p>';
+      }
+    }
+
+    async function copy(text, msg = '#copy-msg') {
+      const out = $(msg);
+      try { await navigator.clipboard.writeText(text); if (out) out.textContent = 'Tersalin'; }
+      catch { if (out) out.textContent = 'Gagal menyalin.'; }
+      setTimeout(() => { if (out) out.textContent = ''; }, 1600);
+    }
+
+    document.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-tab]');
+      if (t) { showTab(t.dataset.tab); history.replaceState(null, '', `#${t.dataset.tab}`); return; }
+      const link = e.target.closest('a[href^="#"]');
+      if (link && link.getAttribute('href') === location.hash) openFromHash();
+      const s = e.target.closest('[data-sorot]');
+      if (s) { sorot = s.dataset.sorot; tampilDim = false; applySorot(); return; }
+      if (e.target.closest('[data-dim-toggle]')) { tampilDim = !tampilDim; applySorot(); $('[data-dim-toggle]')?.focus(); return; }
+      const row = e.target.closest('.ep-row');
+      if (row) { openPanel(row.dataset.op, { trigger: row }); return; }
+      const go = e.target.closest('[data-goto]');
+      if (go) { gotoStep(go.dataset.goto); return; }
+      if (e.target.closest('[data-close-panel]')) { closePanel(); return; }
+      if (e.target.closest('[data-map-toggle]')) {
+        const open = $('#ep-wrap').classList.toggle('map-open');
+        $$('[data-map-toggle]').forEach((b) => b.setAttribute('aria-expanded', String(open)));
+        fitSoon();
+        (open ? $('.fm-shut') : $('.fm-open'))?.focus();
+        return;
+      }
+      const acc = e.target.closest('.fm-toggle');
+      if (acc) { const open = acc.getAttribute('aria-expanded') !== 'true'; acc.setAttribute('aria-expanded', String(open)); $('#fm-list').hidden = !open; return; }
+      if (e.target.closest('[data-copy-link]')) { copy(`${location.origin}${location.pathname}#${openOp}`); return; }
+      if (e.target.closest('[data-copy-code]')) { copy(codeForOp(M.ops[openOp])); return; }
+      if (e.target.id === 'ep-panel' && e.target.matches(':modal')) closePanel();
+    });
+
+    document.addEventListener('cancel', (e) => { if (e.target.id === 'ep-panel') { e.preventDefault(); closePanel(); } }, true);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && openOp && !e.defaultPrevented && e.target.id !== 'ep-search' && !$('#ep-panel').matches(':modal')) { closePanel(); return; }
+      const t = e.target.closest?.('[data-tab]');
+      if (!t || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+      e.preventDefault();
+      const i = TABS.indexOf(t.dataset.tab);
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length;
+      showTab(TABS[next], true);
+      history.replaceState(null, '', `#${TABS[next]}`);
+    });
+    document.addEventListener('input', (e) => { if (e.target.id === 'ep-search') filterSteps(); });
+    sheetMq.addEventListener('change', () => {
+      const dlg = $('#ep-panel');
+      if (!openOp || !dlg?.open) return;
+      dlg.close();
+      sheetMq.matches ? dlg.showModal() : dlg.show();
+      fitPanel();
+    });
+    window.addEventListener('hashchange', () => openFromHash());
+    load();
+  </script>
+</body>
+</html>

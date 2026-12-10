@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Step 0 · Setup &amp; Playwright Starter — Playwright Academy</title>
+  <meta name="description" content="Step-by-step Playwright setup guide for TypeScript and Python across macOS, Windows, and Linux — inside Playwright Academy.">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="/academy/academy.css">
+  <style>
+    .st-pick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0 24px; }
+    .st-pick {
+      display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--r-lg);
+      border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+      cursor: pointer; font-weight: 600; font-size: 14px; text-align: left; min-height: 0;
+    }
+    .st-pick:hover { border-color: var(--accent); background: var(--surface); color: var(--ink); }
+    .st-pick[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+    .st-pick .ph { font-size: 20px; flex: none; }
+    .st-pick small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+
+    .st-step-card {
+      border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface);
+      margin: 12px 0; overflow: hidden;
+    }
+    .st-step-head {
+      display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+      border-bottom: 1px solid var(--line); background: var(--bg);
+    }
+    .st-step-num {
+      width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent);
+      font: 700 12px var(--mono); display: grid; place-items: center; flex: none;
+    }
+    .st-step-body { padding: 14px 16px; display: grid; gap: 10px; font-size: 14px; color: var(--ink-2); }
+    .st-step-body p { margin: 0; }
+
+    .st-check-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 14px 18px; border-radius: var(--r-lg); background: var(--accent-soft);
+      border: 1px solid rgb(24 121 78 / .22); margin: 16px 0 24px;
+    }
+    .st-legend { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; margin: 12px 0 24px; }
+    .st-legend th, .st-legend td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+    .st-legend th { background: var(--surface-2); font-size: 12.5px; color: var(--ink-2); }
+    .st-legend tr:last-child td { border-bottom: 0; }
+  </style>
+</head>
+<body class="ac-body">
+  <header class="ac-header" id="ac-header" role="banner"></header>
+  <div class="ac-shell">
+    <nav class="ac-sidebar" id="ac-sidebar" aria-label="Module list"></nav>
+    <main class="ac-main" id="ac-main"></main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="/assets/syntax.js"></script>
+  <script src="/academy/curriculum.js"></script>
+  <script src="/academy/academy.js"></script>
+  <script>
+    Academy.init({ type: 'mulai', id: 'mulai' });
+
+    let activeOs = /Win/i.test(navigator.platform) ? 'win' : /Linux/i.test(navigator.platform) ? 'linux' : 'mac';
+
+    const COPY = {
+      en: {
+        crumb: 'Step 0 · Setup',
+        h1: 'Setup & Playwright Starter',
+        sub: 'Choose your language and OS first, then follow the 4-step checklist to install tools, configure baseURL, and run your first test.',
+        m1: '~20 mins',
+        m2: '5 sections',
+        s1: '1. Choose your language',
+        s2: '2. Choose your laptop OS',
+        s3: '3. Install tools & initialize project',
+        s4: '4. Starter config, folder tree & first test',
+        s5: '5. How to read this tutorial & tools for later',
+        prog: (n) => `${n} of 4 steps done`,
+        markDone: 'Mark setup complete',
+        markedDone: 'Setup completed — click to undo',
+        copy: 'Copy',
+        doneChk: 'Mark step done',
+        nextBtn: 'Continue to Module 1: Intro to Test Automation',
+        arenaBtn: 'Open Arena 14 Challenges',
+        legendTitle: 'How to read this tutorial',
+        laterTitle: 'Tools for later',
+      },
+      id: {
+        crumb: 'Langkah 0 · Persiapan',
+        h1: 'Persiapan & Playwright Starter',
+        sub: 'Pilih bahasa dan sistem operasi laptopmu terlebih dahulu, lalu ikuti checklist 4 langkah untuk instalasi alat, konfigurasi baseURL, dan menjalankan test pertama.',
+        m1: 'sekitar 20 menit',
+        m2: '5 bagian',
+        s1: '1. Pilih bahasa',
+        s2: '2. Pilih laptopmu',
+        s3: '3. Install alat & inisialisasi project',
+        s4: '4. Konfigurasi siap pakai, struktur folder & test pertama',
+        s5: '5. Cara membaca tutorial & alat untuk nanti',
+        prog: (n) => `${n} dari 4 langkah selesai`,
+        markDone: 'Tandai persiapan selesai',
+        markedDone: 'Persiapan selesai — klik untuk batal',
+        copy: 'Salin',
+        doneChk: 'Tandai langkah ini selesai',
+        nextBtn: 'Lanjut ke Modul 1: Pengantar Automation',
+        arenaBtn: 'Buka Arena 14 Jurus',
+        legendTitle: 'Cara membaca tutorial',
+        laterTitle: 'Alat untuk nanti',
+      },
+    };
+
+    function getSteps(codeLang, os, lang) {
+      const isId = lang === 'id';
+      const pyAct = os === 'win' ? '.venv\\Scripts\\activate' : 'source .venv/bin/activate';
+      const pyBin = os === 'win' ? 'python' : 'python3';
+      return [
+        {
+          id: 's1',
+          title: isId ? 'Install VS Code & Ekstensi Playwright' : 'Install VS Code & Playwright Extension',
+          desc: isId
+            ? 'Unduh Visual Studio Code dari code.visualstudio.com, lalu pasang ekstensi resmi ms-playwright.playwright di Extensions Marketplace.'
+            : 'Download Visual Studio Code from code.visualstudio.com, then install the official ms-playwright.playwright extension.',
+          code: os === 'mac'
+            ? '# Verify VS Code & Git\ncode --version\ngit --version'
+            : os === 'win'
+            ? '# Verify in PowerShell\ncode --version\ngit --version'
+            : '# Verify on Linux\ncode --version\ngit --version',
+          hl: 'bash',
+        },
+        {
+          id: 's2',
+          title: codeLang === 'ts'
+            ? (isId ? 'Verifikasi Node.js v18+ & npm' : 'Verify Node.js v18+ & npm')
+            : (isId ? 'Verifikasi Python 3.9+ & buat virtual environment' : 'Verify Python 3.9+ & create virtual environment'),
+          desc: codeLang === 'ts'
+            ? (isId ? 'Unduh Node.js LTS dari nodejs.org lalu cek versinya di terminal.' : 'Install Node.js LTS from nodejs.org and verify versions in your terminal.')
+            : (isId ? 'Buat folder project dan aktifkan virtual environment (.venv) agar dependensi terisolasi.' : 'Create your project folder and activate a `.venv` virtual environment to isolate packages.'),
+          code: codeLang === 'ts'
+            ? 'node -v\nnpm -v'
+            : `mkdir qa-playwright-python\ncd qa-playwright-python\n${pyBin} -m venv .venv\n${pyAct}`,
+          hl: 'bash',
+        },
+        {
+          id: 's3',
+          title: codeLang === 'ts'
+            ? (isId ? 'Inisialisasi project Playwright (TypeScript)' : 'Initialize Playwright project (TypeScript)')
+            : (isId ? 'Install pytest-playwright & plugin laporan' : 'Install pytest-playwright & HTML reporter'),
+          desc: codeLang === 'ts'
+            ? (isId ? 'Jalankan wizard resmi Playwright dan pilih TypeScript, folder tests, serta install browser.' : 'Run the official Playwright wizard and pick TypeScript, tests folder, and install browsers.')
+            : (isId ? 'Install library resmi Playwright untuk pytest beserta plugin laporan HTML.' : 'Install the official Playwright pytest plugin and HTML report generator.'),
+          code: codeLang === 'ts'
+            ? 'mkdir qa-playwright-project && cd qa-playwright-project\nnpm init playwright@latest'
+            : 'pip install pytest-playwright pytest-html',
+          hl: 'bash',
+        },
+        {
+          id: 's4',
+          title: isId ? 'Install browser binaries & jalankan test pertama' : 'Install browser binaries & run your first test',
+          desc: isId
+            ? 'Unduh binary Chromium, Firefox, & WebKit lalu jalankan test pertama dalam mode headed.'
+            : 'Download Chromium, Firefox, & WebKit binaries and execute your first test in headed mode.',
+          code: codeLang === 'ts'
+            ? 'npx playwright install --with-deps\nnpx playwright test --headed'
+            : 'playwright install --with-deps\npytest --headed',
+          hl: 'bash',
+        },
+      ];
+    }
+
+    const STARTER = {
+      ts: {
+        tree: `qa-playwright-project/
+├── .github/workflows/playwright.yml
+├── pages/
+│   ├── LoginPage.ts
+│   └── ShopPage.ts
+├── tests/
+│   └── example.spec.ts
+├── playwright.config.ts
+└── package.json`,
+        cfgName: 'playwright.config.ts',
+        cfgLang: 'ts',
+        cfg: `import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './tests',
+  fullyParallel: true,
+  retries: process.env.CI ? 2 : 0,
+  reporter: [['html'], ['list']],
+  use: {
+    baseURL: 'http://localhost:3000',
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+  },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+  ],
+});`,
+        testName: 'tests/example.spec.ts',
+        test: `import { test, expect } from '@playwright/test';
+
+test('TokoQA: customer signs in', async ({ page }) => {
+  await page.goto('/login-toko.html');
+  await page.getByLabel('Username').fill('customer');
+  await page.getByLabel('Password').fill('rahasia123');
+  await page.getByTestId('login-button').click();
+
+  await expect(page).toHaveURL(/shop\\.html/);
+  await expect(page.getByTestId('greeting')).toContainText('Rina');
+});`,
+      },
+      py: {
+        tree: `qa-playwright-python/
+├── .venv/
+├── pages/
+│   ├── login_page.py
+│   └── shop_page.py
+├── tests/
+│   └── test_example.py
+├── pytest.ini
+└── requirements.txt`,
+        cfgName: 'pytest.ini',
+        cfgLang: 'ini',
+        cfg: `[pytest]
+addopts = --base-url http://localhost:3000 --browser chromium --screenshot only-on-failure --html=report.html --self-contained-html
+testpaths = tests
+python_files = test_*.py`,
+        testName: 'tests/test_example.py',
+        test: `from playwright.sync_api import Page, expect
+import re
+
+def test_tokoqa_customer_login(page: Page):
+    page.goto("/login-toko.html")
+    page.get_by_label("Username").fill("customer")
+    page.get_by_label("Password").fill("rahasia123")
+    page.get_by_test_id("login-button").click()
+
+    expect(page).to_have_url(re.compile(r"shop\\.html"))
+    expect(page.get_by_test_id("greeting")).to_contain_text("Rina")`,
+      },
+    };
+
+    const hl = (code, lang) => (window.SyntaxHL ? SyntaxHL.highlight(code, lang) : Academy.esc(code));
+
+    function renderSetup() {
+      const lang = Academy.getLang();
+      const codeLang = Academy.getCodeLang();
+      const C = COPY[lang];
+      const steps = getSteps(codeLang, activeOs, lang);
+      const st = STARTER[codeLang];
+      const isId = lang === 'id';
+
+      const checkedCount = steps.filter((s) => {
+        try { return localStorage.getItem('ac-setup-' + s.id) === '1'; } catch { return false; }
+      }).length;
+      let setupDone = false;
+      try { setupDone = localStorage.getItem('ac-setup-done') === '1'; } catch {}
+
+      document.title = `${C.crumb} — Playwright Academy`;
+
+      document.getElementById('ac-main').innerHTML = `
+        <div style="max-width:780px;">
+          <div class="ac-crumb">${Academy.esc(C.crumb)}</div>
+          <h1>${Academy.esc(C.h1)}</h1>
+          <p class="muted" style="font-size:15.5px;margin:0;">${Academy.esc(C.sub)}</p>
+          <div class="ac-meta-row">
+            <span class="chip accent"><i class="ph ph-clock" aria-hidden="true"></i>${Academy.esc(C.m1)}</span>
+            <span class="chip"><i class="ph ph-list-checks" aria-hidden="true"></i>${Academy.esc(C.m2)}</span>
+          </div>
+
+          <h2 class="ac-h2">${Academy.esc(C.s1)}</h2>
+          <div class="st-pick-grid">
+            <button type="button" class="st-pick" data-pick-code="ts" aria-pressed="${codeLang === 'ts'}">
+              <i class="ph ph-file-ts" aria-hidden="true"></i>
+              <span>TypeScript<small>Node.js + @playwright/test</small></span>
+            </button>
+            <button type="button" class="st-pick" data-pick-code="py" aria-pressed="${codeLang === 'py'}">
+              <i class="ph ph-file-py" aria-hidden="true"></i>
+              <span>Python<small>pytest + pytest-playwright</small></span>
+            </button>
+          </div>
+
+          <h2 class="ac-h2">${Academy.esc(C.s2)}</h2>
+          <div class="st-pick-grid">
+            <button type="button" class="st-pick" data-pick-os="mac" aria-pressed="${activeOs === 'mac'}"><i class="ph ph-apple-logo" aria-hidden="true"></i><span>macOS<small>zsh / Homebrew</small></span></button>
+            <button type="button" class="st-pick" data-pick-os="win" aria-pressed="${activeOs === 'win'}"><i class="ph ph-windows-logo" aria-hidden="true"></i><span>Windows<small>PowerShell</small></span></button>
+            <button type="button" class="st-pick" data-pick-os="linux" aria-pressed="${activeOs === 'linux'}"><i class="ph ph-linux-logo" aria-hidden="true"></i><span>Linux<small>bash / apt</small></span></button>
+          </div>
+
+          <h2 class="ac-h2">${Academy.esc(C.s3)}</h2>
+          <div class="st-check-bar">
+            <strong style="font-size:14px;" data-testid="setup-progress">${Academy.esc(C.prog(checkedCount))}</strong>
+            <button type="button" class="btn sm${setupDone ? ' secondary' : ''}" id="btn-setup-done">
+              <i class="ph ph-${setupDone ? 'check-circle' : 'circle'}" aria-hidden="true"></i>
+              <span>${Academy.esc(setupDone ? C.markedDone : C.markDone)}</span>
+            </button>
+          </div>
+
+          ${steps.map((s, idx) => {
+            let ck = false;
+            try { ck = localStorage.getItem('ac-setup-' + s.id) === '1'; } catch {}
+            return `<article class="st-step-card">
+              <div class="st-step-head">
+                <span class="st-step-num">${idx + 1}</span>
+                <strong style="font-size:15px;">${Academy.esc(s.title)}</strong>
+                <label class="inline" style="margin-left:auto;font-size:13px;cursor:pointer;">
+                  <input type="checkbox" data-step-chk="${s.id}" ${ck ? 'checked' : ''}>
+                  <span>${Academy.esc(C.doneChk)}</span>
+                </label>
+              </div>
+              <div class="st-step-body">
+                <p>${Academy.fmt(s.desc)}</p>
+                <div class="ac-code" style="margin:0;">
+                  <div class="ac-code-head">
+                    <span>Terminal (${activeOs})</span>
+                    <button type="button" class="btn secondary ac-copy" data-copy-raw="${Academy.esc(s.code)}"><i class="ph ph-copy" aria-hidden="true"></i> ${Academy.esc(C.copy)}</button>
+                  </div>
+                  <pre><code>${hl(s.code, s.hl)}</code></pre>
+                </div>
+              </div>
+            </article>`;
+          }).join('')}
+
+          <h2 class="ac-h2">${Academy.esc(C.s4)}</h2>
+          <div class="ac-code">
+            <div class="ac-code-head"><span>Project Structure (${codeLang === 'ts' ? 'TypeScript' : 'Python'})</span></div>
+            <pre><code>${hl(st.tree, 'bash')}</code></pre>
+          </div>
+
+          <div class="ac-code">
+            <div class="ac-code-head">
+              <span>${Academy.esc(st.cfgName)}</span>
+              <button type="button" class="btn secondary ac-copy" data-copy-raw="${Academy.esc(st.cfg)}"><i class="ph ph-copy" aria-hidden="true"></i> ${Academy.esc(C.copy)}</button>
+            </div>
+            <pre><code>${hl(st.cfg, st.cfgLang)}</code></pre>
+          </div>
+
+          <div class="ac-code">
+            <div class="ac-code-head">
+              <span>${Academy.esc(st.testName)}</span>
+              <button type="button" class="btn secondary ac-copy" data-copy-raw="${Academy.esc(st.test)}"><i class="ph ph-copy" aria-hidden="true"></i> ${Academy.esc(C.copy)}</button>
+            </div>
+            <pre><code>${hl(st.test, codeLang)}</code></pre>
+          </div>
+
+          <h2 class="ac-h2">${Academy.esc(C.s5)}</h2>
+          <table class="st-legend">
+            <thead><tr><th>${isId ? 'Elemen di modul' : 'Module element'}</th><th>${isId ? 'Fungsinya' : 'What it means'}</th></tr></thead>
+            <tbody>
+              <tr><td><strong>${isId ? 'Di dunia QA' : 'In real-world QA'}</strong></td><td>${isId ? 'Praktik terbaik yang dipakai tim QA di produksi.' : 'Practical tips used by QA teams in production.'}</td></tr>
+              <tr><td><strong>${isId ? 'Hati-hati' : 'Watch out'}</strong></td><td>${isId ? 'Jebakan umum penyebab test flaky atau false positive.' : 'Common pitfalls that cause flaky or misleading tests.'}</td></tr>
+              <tr><td><strong>${isId ? 'Latihan Praktik' : 'Hands-on Exercises'}</strong></td><td>${isId ? 'Tugas langsung ke Arena & TokoQA lengkap dengan kode referensi.' : 'Direct tasks targeting Arena & TokoQA with reference code.'}</td></tr>
+            </tbody>
+          </table>
+
+          <h3 style="font-size:16px;margin:0 0 8px;">${Academy.esc(C.laterTitle)}</h3>
+          <table class="st-legend">
+            <thead><tr><th>Tool</th><th>${isId ? 'Dipakai di' : 'Used in'}</th></tr></thead>
+            <tbody>
+              <tr><td><strong>GitHub Actions &amp; Docker</strong></td><td>${isId ? 'Modul 15 (CI/CD)' : 'Module 15 (CI/CD)'}</td></tr>
+              <tr><td><strong>Allure Report &amp; Trace Viewer</strong></td><td>${isId ? 'Modul 12 (Debugging)' : 'Module 12 (Debugging)'}</td></tr>
+              <tr><td><strong>Playwright MCP</strong></td><td>${isId ? 'Modul 16 (AI & MCP)' : 'Module 16 (AI & MCP)'}</td></tr>
+            </tbody>
+          </table>
+
+          <div class="ac-complete-box">
+            <a class="btn" href="${Academy.moduleUrl('m01')}">${Academy.esc(C.nextBtn)} <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+            <a class="btn secondary" href="${Academy.playgroundUrl('arena.html')}">${Academy.esc(C.arenaBtn)}</a>
+          </div>
+        </div>`;
+
+      document.querySelectorAll('[data-pick-code]').forEach((b) =>
+        b.addEventListener('click', () => Academy.setCodeLang(b.dataset.pickCode))
+      );
+      document.querySelectorAll('[data-pick-os]').forEach((b) =>
+        b.addEventListener('click', () => { activeOs = b.dataset.pickOs; renderSetup(); })
+      );
+      document.querySelectorAll('[data-step-chk]').forEach((cb) =>
+        cb.addEventListener('change', () => {
+          try { localStorage.setItem('ac-setup-' + cb.dataset.stepChk, cb.checked ? '1' : '0'); } catch {}
+          renderSetup();
+        })
+      );
+      document.getElementById('btn-setup-done')?.addEventListener('click', () => {
+        const next = !setupDone;
+        try { localStorage.setItem('ac-setup-done', next ? '1' : '0'); } catch {}
+        Academy.toast(isId ? (next ? 'Persiapan ditandai selesai!' : 'Tanda selesai dihapus') : (next ? 'Setup marked complete!' : 'Setup mark removed'));
+        renderSetup();
+      });
+      document.querySelectorAll('[data-copy-raw]').forEach((btn) =>
+        btn.addEventListener('click', () => Academy.copyText(btn.dataset.copyRaw, btn))
+      );
+    }
+
+    renderSetup();
+    document.addEventListener('ac-update', renderSetup);
+  </script>
+</body>
+</html>

@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Module — Playwright Academy</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="/academy/academy.css">
+</head>
+<body class="ac-body">
+  <header class="ac-header" id="ac-header" role="banner"></header>
+  <div class="ac-shell">
+    <nav class="ac-sidebar" id="ac-sidebar" aria-label="Module list"></nav>
+    <main class="ac-main" id="ac-main"></main>
+  </div>
+  <a href="#top" class="ac-btt" id="ac-btt" aria-label="Back to top"><i class="ph ph-arrow-up" aria-hidden="true"></i><span id="ac-btt-txt">Top</span></a>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="/assets/syntax.js"></script>
+  <script src="/academy/curriculum.js"></script>
+  <script src="/academy/modules-detail.js"></script>
+  <script src="/academy/academy.js"></script>
+  <script>
+    function resolveModuleId() {
+      const m = location.pathname.match(/\/m\/(m\d{2})/i);
+      if (m) return m[1].toLowerCase();
+      const q = new URLSearchParams(location.search).get('id');
+      return (q || 'm01').toLowerCase();
+    }
+
+    const modId = resolveModuleId();
+    Academy.init({ type: 'module', id: modId });
+
+    const LABELS = {
+      en: {
+        toc: 'On this page',
+        read: (m) => `${m} min read`,
+        docs: 'Official docs',
+        concepts: 'Key Concepts',
+        qa: 'In real-world QA',
+        warn: 'Watch out',
+        code: 'Code Example',
+        copy: 'Copy',
+        lineTitle: 'Line-by-line explanation',
+        furtherTitle: 'Go further (optional) · Community tips',
+        furtherBody: 'Once the core flow passes, try running with `--ui` or `--trace on` to inspect every action snapshot, then refactor repeated selectors into a helper or Page Object.',
+        labTitle: 'Interactive Locator Lab',
+        labDesc: 'Click any sample element below to see the recommended Playwright locator:',
+        ex: 'Hands-on Exercises',
+        exCount: (n) => `${n} exercises`,
+        expect: 'Expected result:',
+        sol: 'Show reference code',
+        tried: 'Marked as tried',
+        reviewTitle: 'Test Review Checklist (12 checks)',
+        learned: "What you've learned",
+        pgSection: 'Practice in Playground',
+        doneBtn: 'Mark module complete',
+        undoneBtn: 'Completed — click to undo',
+        doneHint: 'Track your progress across all 17 modules.',
+        prev: 'Previous',
+        next: 'Next',
+        tipKey: 'Tip: press ← or → to switch modules.',
+        btt: 'Back to top',
+        notFound: 'Module not found.',
+      },
+      id: {
+        toc: 'Di halaman ini',
+        read: (m) => `${m} menit baca`,
+        docs: 'Docs resmi',
+        concepts: 'Konsep Inti',
+        qa: 'Di dunia QA',
+        warn: 'Hati-hati',
+        code: 'Contoh Kode',
+        copy: 'Salin',
+        lineTitle: 'Arti setiap baris',
+        furtherTitle: 'Lebih jauh (opsional) · Trik komunitas',
+        furtherBody: 'Setelah alur utama lulus, coba jalankan dengan `--ui` atau `--trace on` untuk memeriksa snapshot setiap aksi, lalu ekstrak selector yang berulang ke helper atau Page Object.',
+        labTitle: 'Locator Lab Interaktif',
+        labDesc: 'Klik salah satu elemen contoh di bawah untuk melihat rekomendasi locator Playwright:',
+        ex: 'Latihan Praktik',
+        exCount: (n) => `${n} latihan`,
+        expect: 'Hasil yang diharapkan:',
+        sol: 'Lihat kode referensi',
+        tried: 'Sudah dicoba',
+        reviewTitle: 'Checklist Review Test (12 poin)',
+        learned: 'Yang sudah kamu pelajari',
+        pgSection: 'Latihan di Playground',
+        doneBtn: 'Tandai modul selesai',
+        undoneBtn: 'Sudah selesai — klik untuk batal',
+        doneHint: 'Catat progres belajarmu di 17 modul.',
+        prev: 'Sebelumnya',
+        next: 'Berikutnya',
+        tipKey: 'Tip: tekan ← atau → untuk pindah modul.',
+        btt: 'Kembali ke atas',
+        notFound: 'Modul tidak ditemukan.',
+      },
+    };
+
+    const LAB_ITEMS = [
+      { id: 'btn', ts: "page.getByRole('button', { name: 'Checkout' })", py: 'page.get_by_role("button", name="Checkout")' },
+      { id: 'inp', ts: "page.getByLabel('Coupon code')", py: 'page.get_by_label("Coupon code")' },
+      { id: 'badge', ts: "page.getByTestId('cart-count')", py: 'page.get_by_test_id("cart-count")' },
+      { id: 'link', ts: "page.getByRole('link', { name: 'My Orders' })", py: 'page.get_by_role("link", name="My Orders")' },
+    ];
+
+    const data = window.ACADEMY_DATA;
+    const modIndex = data.modules.findIndex((m) => m.slug === modId);
+    const mod = data.modules[modIndex];
+
+    function renderModule() {
+      const lang = Academy.getLang();
+      const codeLang = Academy.getCodeLang();
+      const L = LABELS[lang];
+      const bttTxt = document.getElementById('ac-btt-txt');
+      if (bttTxt) bttTxt.textContent = L.btt;
+
+      if (!mod) {
+        document.getElementById('ac-main').innerHTML = `<div class="card"><p>${Academy.esc(L.notFound)}</p><a class="btn sm" href="${Academy.homeUrl()}">${lang === 'id' ? 'Beranda' : 'Home'}</a></div>`;
+        return;
+      }
+
+      const phase = data.phases.find((p) => p.slug === mod.phase);
+      const copy = mod[lang];
+      const isDone = Academy.getDone().has(mod.slug);
+      const codeStr = mod.code[codeLang];
+      const prevMod = data.modules[modIndex - 1];
+      const nextMod = data.modules[modIndex + 1];
+
+      document.title = `${String(mod.num).padStart(2, '0')} ${copy.title} — Playwright Academy`;
+
+      const hl = (code, l) => (window.SyntaxHL ? SyntaxHL.highlight(code, l) : Academy.esc(code));
+      const rich = typeof mod.richRender === 'function'
+        ? mod.richRender(lang, codeLang, { esc: Academy.esc, hl, playgroundUrl: Academy.playgroundUrl })
+        : null;
+      const docsUrl = mod.docsByLang ? mod.docsByLang[codeLang] : mod.docs;
+      const readMins = mod.readMins || mod.mins;
+      const activeCopyCode = rich ? rich.sampleCode : codeStr;
+
+      const sections = mod.sections || [];
+      const exercises = mod.exercises || [{ en: { t: copy.exTitle, task: copy.exTask, exp: copy.exExpect }, id: { t: copy.exTitle, task: copy.exTask, exp: copy.exExpect } }];
+      const reviewItems = mod.reviewChecklist ? mod.reviewChecklist[lang] : null;
+
+      const tocItems = rich && mod.toc
+        ? mod.toc[lang]
+        : [
+            ...sections.map((s) => [`#s-${s.id}`, (lang === 'id' ? s.id_copy.h : s.en.h)]),
+            ['#sec-concepts', L.concepts],
+            ['#sec-code', L.code],
+            ...(mod.slug === 'm04' ? [['#sec-lab', L.labTitle]] : []),
+            ['#sec-exercise', `${L.ex} (${exercises.length})`],
+            ...(reviewItems ? [['#sec-review', L.reviewTitle]] : []),
+            ['#sec-learned', L.learned],
+            ['#sec-complete', L.doneBtn],
+          ];
+      const tocLinksHtml = tocItems.map(([href, label]) => `<li><a href="${href}">${Academy.fmt(label)}</a></li>`).join('');
+
+      const sectionsHtml = sections.map((s) => {
+        const sc = lang === 'id' ? s.id_copy : s.en;
+        return `<h2 class="ac-h2" id="s-${s.id}">${Academy.fmt(sc.h)}</h2><p style="color:var(--ink-2);line-height:1.65;">${Academy.fmt(sc.p)}</p>`;
+      }).join('');
+
+      const exercisesHtml = exercises.map((ex, idx) => {
+        const ec = ex[lang] || ex.en;
+        const k = `ac-tried-${mod.slug}-${idx}`;
+        let checked = false;
+        try { checked = localStorage.getItem(k) === '1'; } catch {}
+        return `<div class="ac-ex-card">
+          <h3>${idx + 1}. ${Academy.fmt(ec.t)}</h3>
+          <p>${Academy.fmt(ec.task)}</p>
+          <p style="margin:8px 0 0;padding:10px 12px;border-radius:var(--r);background:var(--surface-2);font-size:13.5px;">
+            <strong>${Academy.esc(L.expect)}</strong> ${Academy.fmt(ec.exp)}
+          </p>
+          <div class="ac-ex-foot">
+            <a class="btn sm" href="${Academy.playgroundUrl(mod.playground.path)}">${Academy.esc(mod.playground[lang])} <i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>
+            <label class="inline" style="font-size:13.5px;cursor:pointer;">
+              <input type="checkbox" data-ex-key="${k}" ${checked ? 'checked' : ''}>
+              <span>${Academy.esc(L.tried)}</span>
+            </label>
+          </div>
+          ${idx === 0 ? `<details class="ac-ex-sol"><summary>${Academy.esc(L.sol)}</summary><div class="ac-code" style="margin-top:10px;"><pre><code>${window.SyntaxHL ? SyntaxHL.highlight(codeStr, codeLang) : Academy.esc(codeStr)}</code></pre></div></details>` : ''}
+        </div>`;
+      }).join('');
+
+      const reviewHtml = reviewItems ? `
+        <h2 class="ac-h2" id="sec-review">${Academy.esc(L.reviewTitle)}</h2>
+        <div class="card" style="display:grid;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <strong style="font-size:14px;">${lang === 'id' ? 'Progres review proyek akhir' : 'Capstone review progress'}</strong>
+            <span class="chip accent" id="rev-count" data-testid="review-count">0 / ${reviewItems.length}</span>
+          </div>
+          ${reviewItems.map((item, i) => {
+            const rk = `ac-rev-m17-${i}`;
+            let ck = false;
+            try { ck = localStorage.getItem(rk) === '1'; } catch {}
+            return `<label class="inline" style="align-items:flex-start;font-size:14px;color:var(--ink-2);cursor:pointer;">
+              <input type="checkbox" data-rev-key="${rk}" ${ck ? 'checked' : ''} style="margin-top:3px;flex:none;">
+              <span>${Academy.fmt(item)}</span>
+            </label>`;
+          }).join('')}
+        </div>` : '';
+
+      const locatorLabHtml = mod.slug === 'm04' ? `
+        <section class="ac-lab" id="sec-lab" aria-labelledby="lab-h">
+          <div>
+            <h2 id="lab-h" style="font-size:17px;margin:0 0 4px;"><i class="ph ph-crosshair" aria-hidden="true"></i> ${Academy.esc(L.labTitle)}</h2>
+            <p class="muted" style="margin:0;font-size:13.5px;">${Academy.esc(L.labDesc)}</p>
+          </div>
+          <div class="ac-lab-stage">
+            <button type="button" class="btn sm ac-lab-el is-picked" data-lab="btn">Checkout</button>
+            <label class="inline ac-lab-el" data-lab="inp" style="background:var(--surface);padding:6px 10px;border-radius:var(--r);border:1px solid var(--line);">
+              <span style="font-size:13px;font-weight:600;">Coupon code</span>
+              <input type="text" value="HEMAT10" readonly style="width:92px;min-height:28px;padding:3px 8px;">
+            </label>
+            <span class="badge ac-lab-el" data-lab="badge" style="padding:4px 10px;height:auto;">3</span>
+            <a href="#sec-lab" class="ac-lab-el" data-lab="link" style="font-weight:600;font-size:14px;">My Orders</a>
+          </div>
+          <div class="ac-lab-out">
+            <code id="lab-code">${window.SyntaxHL ? SyntaxHL.highlight(LAB_ITEMS[0][codeLang], codeLang) : Academy.esc(LAB_ITEMS[0][codeLang])}</code>
+            <button type="button" class="btn secondary ac-copy" id="btn-copy-lab"><i class="ph ph-copy" aria-hidden="true"></i> ${Academy.esc(L.copy)}</button>
+          </div>
+        </section>` : '';
+
+      const lineNotes = codeStr.split('\n').filter((l) => l.trim() && !l.trim().startsWith('//') && !l.trim().startsWith('#')).slice(0, 6);
+
+      document.getElementById('ac-main').innerHTML = `
+        <div class="ac-doc-grid" id="top">
+          <article>
+            <div class="ac-crumb">${lang === 'id' ? 'Fase' : 'Phase'} ${phase.num} · ${Academy.esc(phase[lang].name)} · ${lang === 'id' ? 'Modul' : 'Module'} ${mod.num} ${lang === 'id' ? 'dari' : 'of'} ${data.modules.length}</div>
+            <h1>${Academy.esc(copy.title)}</h1>
+            <p class="muted" style="font-size:15.5px;margin:0;">${Academy.fmt(copy.summary)}</p>
+
+            <div class="ac-meta-row">
+              <span class="chip accent"><i class="ph ph-clock" aria-hidden="true"></i>${L.read(readMins)}</span>
+              <span class="chip"><i class="ph ph-list-checks" aria-hidden="true"></i>${L.exCount(exercises.length)}</span>
+              <span class="chip">${Academy.esc(mod.level[lang])}</span>
+              <a class="chip" href="${docsUrl}" target="_blank" rel="noopener" style="text-decoration:none;"><i class="ph ph-book-open" aria-hidden="true"></i>${Academy.esc(L.docs)} ↗</a>
+            </div>
+
+            <details class="ac-details ac-toc-mobile">
+              <summary><i class="ph ph-list-bullets" aria-hidden="true"></i> ${Academy.esc(L.toc)} (${tocItems.length})</summary>
+              <div class="ac-details-body"><ul style="margin:0;padding-left:18px;display:grid;gap:6px;">${tocLinksHtml}</ul></div>
+            </details>
+
+            ${rich ? rich.bodyHtml : `
+            ${sectionsHtml}
+
+            <h2 class="ac-h2" id="sec-concepts">${Academy.esc(L.concepts)}</h2>
+            <ul style="display:grid;gap:8px;padding-left:20px;color:var(--ink-2);line-height:1.6;">
+              ${copy.concepts.map((c) => `<li>${Academy.fmt(c)}</li>`).join('')}
+            </ul>
+
+            <div class="ac-callout qa">
+              <i class="ph ph-lightbulb-filament" aria-hidden="true"></i>
+              <div><strong>${Academy.esc(L.qa)}</strong><p>${Academy.fmt(copy.qaTip)}</p></div>
+            </div>
+
+            <div class="ac-callout warn">
+              <i class="ph ph-warning-circle" aria-hidden="true"></i>
+              <div><strong>${Academy.esc(L.warn)}</strong><p>${Academy.fmt(copy.watchOut)}</p></div>
+            </div>
+
+            <h2 class="ac-h2" id="sec-code">${Academy.esc(L.code)} (${codeLang === 'ts' ? 'TypeScript' : 'Python'})</h2>
+            <div class="ac-code">
+              <div class="ac-code-head">
+                <span>${codeLang === 'ts' ? `tests/${mod.slug}.spec.ts` : `tests/test_${mod.slug}.py`}</span>
+                <button type="button" class="btn secondary ac-copy" id="btn-copy-code"><i class="ph ph-copy" aria-hidden="true"></i> ${Academy.esc(L.copy)}</button>
+              </div>
+              <pre><code>${window.SyntaxHL ? SyntaxHL.highlight(codeStr, codeLang) : Academy.esc(codeStr)}</code></pre>
+            </div>
+
+            <details class="ac-details">
+              <summary><i class="ph ph-code" aria-hidden="true"></i> ${Academy.esc(L.lineTitle)}</summary>
+              <div class="ac-details-body">
+                <ol style="margin:0;padding-left:18px;display:grid;gap:6px;">
+                  ${lineNotes.map((ln) => `<li><code>${window.SyntaxHL ? SyntaxHL.highlight(ln.trim(), codeLang) : Academy.esc(ln.trim())}</code></li>`).join('')}
+                </ol>
+              </div>
+            </details>
+
+            <details class="ac-details">
+              <summary><i class="ph ph-sparkle" aria-hidden="true"></i> ${Academy.esc(L.furtherTitle)}</summary>
+              <div class="ac-details-body"><p style="margin:0;">${Academy.fmt(L.furtherBody)}</p></div>
+            </details>
+
+            ${locatorLabHtml}
+
+            <h2 class="ac-h2" id="sec-exercise">${Academy.esc(L.ex)}</h2>
+            ${exercisesHtml}
+            ${reviewHtml}
+
+            <section class="ac-takeaways" id="sec-learned" aria-labelledby="learned-h">
+              <h3 id="learned-h"><i class="ph ph-check-circle" aria-hidden="true"></i> ${Academy.esc(L.learned)}</h3>
+              <ul>
+                ${copy.concepts.map((c) => `<li>${Academy.fmt(c)}</li>`).join('')}
+              </ul>
+            </section>`}
+
+            <div class="ac-complete-box" id="sec-complete">
+              <div>
+                <strong style="display:block;font-size:15px;">${Academy.esc(copy.title)}</strong>
+                <span class="muted" style="font-size:13.5px;">${Academy.esc(L.doneHint)}</span>
+              </div>
+              <button type="button" class="btn${isDone ? ' secondary' : ''}" id="btn-complete" data-testid="btn-mark-complete">
+                <i class="ph ph-${isDone ? 'check-circle' : 'circle'}" aria-hidden="true"></i>
+                <span>${Academy.esc(isDone ? L.undoneBtn : L.doneBtn)}</span>
+              </button>
+            </div>
+
+            <nav class="ac-pager" aria-label="Module navigation">
+              ${prevMod ? `<a href="${Academy.moduleUrl(prevMod.slug)}" id="link-prev"><i class="ph ph-arrow-left" aria-hidden="true"></i> ${Academy.esc(L.prev)}: ${Academy.esc(prevMod[lang].title)}</a>` : '<span></span>'}
+              ${nextMod ? `<a href="${Academy.moduleUrl(nextMod.slug)}" id="link-next">${Academy.esc(L.next)}: ${Academy.esc(nextMod[lang].title)} <i class="ph ph-arrow-right" aria-hidden="true"></i></a>` : '<span></span>'}
+            </nav>
+            <p class="muted" style="font-size:12.5px;text-align:center;margin-top:12px;">${Academy.esc(L.tipKey)}</p>
+          </article>
+
+          <aside class="ac-toc" aria-label="Table of contents">
+            <h4>${Academy.esc(L.toc)}</h4>
+            <ul>${tocLinksHtml}</ul>
+          </aside>
+        </div>`;
+
+      document.getElementById('btn-copy-code')?.addEventListener('click', (e) => {
+        Academy.copyText(activeCopyCode, e.currentTarget);
+      });
+      document.getElementById('btn-complete')?.addEventListener('click', () => {
+        Academy.toggleDone(mod.slug);
+      });
+      document.querySelectorAll('[data-ex-key]').forEach((cb) => {
+        cb.addEventListener('change', () => {
+          try { localStorage.setItem(cb.dataset.exKey, cb.checked ? '1' : '0'); } catch {}
+        });
+      });
+
+      const revBoxes = [...document.querySelectorAll('[data-rev-key]')];
+      if (revBoxes.length) {
+        const syncRev = () => {
+          const n = revBoxes.filter((b) => b.checked).length;
+          const badge = document.getElementById('rev-count');
+          if (badge) badge.textContent = `${n} / ${revBoxes.length}`;
+        };
+        revBoxes.forEach((cb) => cb.addEventListener('change', () => {
+          try { localStorage.setItem(cb.dataset.revKey, cb.checked ? '1' : '0'); } catch {}
+          syncRev();
+        }));
+        syncRev();
+      }
+
+      // Wire interactive Locator Lab (Module 4)
+      if (mod.slug === 'm04') {
+        let activeLab = LAB_ITEMS[0];
+        document.querySelectorAll('.ac-lab-el').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.preventDefault();
+            document.querySelectorAll('.ac-lab-el').forEach((x) => x.classList.remove('is-picked'));
+            el.classList.add('is-picked');
+            activeLab = LAB_ITEMS.find((x) => x.id === el.dataset.lab) || LAB_ITEMS[0];
+            const out = document.getElementById('lab-code');
+            if (out) out.innerHTML = window.SyntaxHL ? SyntaxHL.highlight(activeLab[codeLang], codeLang) : Academy.esc(activeLab[codeLang]);
+          });
+        });
+        document.getElementById('btn-copy-lab')?.addEventListener('click', (e) => {
+          Academy.copyText(activeLab[codeLang], e.currentTarget);
+        });
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (e.key === 'ArrowLeft') document.getElementById('link-prev')?.click();
+      if (e.key === 'ArrowRight') document.getElementById('link-next')?.click();
+    });
+
+    const btt = document.getElementById('ac-btt');
+    window.addEventListener('scroll', () => {
+      if (btt) btt.classList.toggle('show', window.scrollY > 360);
+    }, { passive: true });
+
+    renderModule();
+    document.addEventListener('ac-update', renderModule);
+  </script>
+</body>
+</html>

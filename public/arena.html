@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Arena Latihan - Playground</title>
+  <meta name="description" content="Arena latihan interaksi Playwright: 14 jurus, masing-masing dengan brief, tugas, area latihan, dan jawaban yang sudah dites.">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="pg.css">
+  <style>
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    .arena-head { margin-bottom: 24px; max-width: 72ch; }
+    .arena-head p { margin: 0; color: var(--ink-2); }
+    .how { display: flex; gap: 8px 22px; flex-wrap: wrap; margin: 14px 0 0; padding: 0; list-style: none; counter-reset: h; font-size: 14px; color: var(--ink-2); }
+    .how li { display: flex; align-items: center; gap: 8px; }
+    .how li::before { counter-increment: h; content: counter(h); width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font: 600 11px var(--mono); background: var(--accent-soft); color: var(--accent-strong); }
+
+    .arena-shell { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; align-items: start; }
+    @media (max-width: 960px) { .arena-shell { grid-template-columns: 1fr; } .jurus-nav { display: none; } }
+    .arena-shell > * { min-width: 0; }
+    .jurus-nav { position: sticky; top: 20px; }
+    .jurus-nav .title { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 8px 10px; }
+    .jurus-nav ol { list-style: none; margin: 0; padding: 0; counter-reset: j; border-left: 1px solid var(--line); }
+    .jurus-nav a { display: flex; gap: 10px; padding: 5px 10px; margin-left: -1px; border-left: 2px solid transparent; color: var(--ink-2); text-decoration: none; font-size: 14px; transition: color .16s var(--ease), border-color .16s var(--ease); }
+    .jurus-nav a::before { counter-increment: j; content: counter(j); width: 18px; text-align: right; color: var(--muted); font: 500 12.5px/1.7 var(--mono); }
+    .jurus-nav a:hover { color: var(--ink); border-left-color: var(--line-strong); }
+    .jurus-nav a.on { color: var(--ink); font-weight: 600; border-left-color: var(--accent); }
+
+    /* Satu jurus = satu baris penuh: brief di kiri, area latihan di kanan */
+    .stations { display: grid; gap: 20px; }
+    .station { scroll-margin-top: 20px; padding: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); overflow: hidden; }
+    @media (max-width: 1100px) { .station { grid-template-columns: 1fr; } }
+    .station > * { min-width: 0; }
+    .brief { padding: 22px 24px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+    @media (max-width: 1100px) { .brief { border-right: 0; border-bottom: 1px solid var(--line); } }
+    .area { padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; background: var(--surface); }
+    .area-label { font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 0 0 2px; display: flex; align-items: center; gap: 6px; }
+    .area > p, .area .row { margin: 0; }
+    .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .sec-head h2 { margin: 0; font-size: 18px; }
+    .sec-head h2 .n { font-family: var(--mono); font-weight: 500; font-size: 15px; color: var(--muted); margin-right: 2px; }
+    .mod-link { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; flex: none; }
+    .mod-link::after { content: "→"; font-weight: 500; }
+    .mod-link:hover { text-decoration: underline; }
+    .brief p { margin: 0; color: var(--ink-2); }
+    .b-title { font-size: 13px; font-weight: 600; color: var(--muted) !important; margin: 4px 0 -4px !important; }
+    .skills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .steps { margin: 0; padding-left: 20px; color: var(--ink-2); display: grid; gap: 4px; }
+    .expect { padding: 10px 12px; border-radius: var(--r); background: var(--surface-2); font-size: 14px; }
+    .expect strong { color: var(--ink); }
+
+    /* Jawaban: baris penuh di bawah brief dan area latihan */
+    .answer { grid-column: 1 / -1; border-top: 1px solid var(--line); background: var(--bg); }
+    .answer summary { cursor: pointer; padding: 12px 24px; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; list-style: none; }
+    .answer summary::-webkit-details-marker { display: none; }
+    .answer summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); transition: transform .16s var(--ease); margin-right: 2px; }
+    .answer[open] summary::before { transform: rotate(45deg); }
+    .answer summary span { font-weight: 400; color: var(--muted); font-size: 13px; }
+    .answer-body { padding: 0 24px 18px; }
+    .lang-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+    .lang-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); padding: 6px 10px; min-height: 0; font-size: 13px; cursor: pointer; }
+    .lang-tabs button:hover { background: none; color: var(--ink); }
+    .lang-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+    .answer pre { margin: 0; background: var(--surface-2); border-radius: var(--r-sm); padding: 14px 16px; font-family: var(--mono); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+    .result { min-height: 22px; font-weight: 600; }
+    .result:empty { min-height: 0; }
+    .counter { color: var(--ink-2); }
+    .counter output { font-family: var(--mono); font-weight: 600; color: var(--ink); }
+    .tooltip-wrap { position: relative; display: inline-block; }
+    [role=tooltip] { position: absolute; left: 0; top: calc(100% + 8px); background: var(--ink); color: var(--surface); padding: 6px 10px; border-radius: var(--r-sm); white-space: nowrap; font-size: 13px; z-index: var(--z-pop); box-shadow: var(--shadow-pop); }
+    .menu { position: relative; display: inline-block; }
+    .menu ul { position: absolute; left: 0; top: calc(100% + 4px); margin: 0; padding: 6px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); min-width: 180px; z-index: var(--z-pop); box-shadow: var(--shadow-pop); }
+    .menu li a { display: block; padding: 7px 10px; border-radius: var(--r-sm); text-decoration: none; color: var(--ink); }
+    .menu li a:hover { background: var(--surface-2); }
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #load-area { color: var(--ink-2); }
+    #load-area:empty { display: none; }
+    #load-area ul { margin: 8px 0 0; padding-left: 20px; }
+    .drag-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .drag-item { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); cursor: grab; font-weight: 600; user-select: none; transition: border-color .16s var(--ease), box-shadow .16s var(--ease); }
+    .drag-item:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+    .drag-item:active { cursor: grabbing; }
+    .drop-zone { min-height: 84px; border: 1.5px dashed var(--line-strong); border-radius: var(--r-lg); padding: 12px; color: var(--muted); display: grid; place-items: center; gap: 4px; text-align: center; transition: border-color .16s var(--ease), background .16s var(--ease); }
+    .drop-zone .ph { font-size: 24px; }
+    .drop-zone.over { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+    .ctx { padding: 20px; border: 1.5px dashed var(--line-strong); border-radius: var(--r); text-align: center; user-select: none; color: var(--ink-2); background: var(--surface-2); cursor: context-menu; }
+    progress { width: 100%; height: 8px; border: 0; border-radius: 999px; overflow: hidden; background: var(--surface-2); accent-color: var(--accent); }
+    progress::-webkit-progress-bar { background: var(--surface-2); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; transition: width .2s var(--ease); }
+    progress::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
+    .prog-row { display: flex; justify-content: space-between; align-items: baseline; }
+    .prog-row label { margin: 0; }
+    [data-testid=prog-text] { font-family: var(--mono); font-size: 13.5px; color: var(--ink-2); }
+    iframe { width: 100%; height: 236px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+    #students td:nth-child(3) { font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 14px; }
+    .st-ok { color: var(--ok); font-weight: 600; }
+    .st-bad { color: var(--warn); font-weight: 600; }
+    #api-list { margin: 0; padding-left: 20px; color: var(--ink-2); }
+    #api-list:empty { display: none; }
+    .last-key output { font-family: var(--mono); font-weight: 600; padding: 2px 8px; border-radius: var(--r-sm); background: var(--surface-2); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-grid .full { grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+  <nav class="pg-bar" aria-label="Navigasi playground" data-current="arena"></nav>
+  <script src="pg-nav.js"></script>
+  <script src="app-kit.js"></script>
+  <script src="assets/syntax.js"></script>
+
+  <main class="container">
+    <header class="arena-head">
+      <h1 data-i18n="arena.h1">Arena latihan</h1>
+      <p data-i18n="arena.desc">Setiap jurus punya brief dan tugas, lalu area latihan untuk mencobanya. Kerjakan satu per satu, dari jurus 1 sampai 14.</p>
+      <ol class="how" aria-label="Cara memakai Arena">
+        <li data-i18n="arena.how1">Baca brief dan tugasnya</li>
+        <li data-i18n="arena.how2">Coba dulu secara manual</li>
+        <li data-i18n="arena.how3">Tulis test-nya sendiri</li>
+        <li data-i18n="arena.how4">Buka jawaban untuk membandingkan</li>
+      </ol>
+    </header>
+
+    <div class="arena-shell">
+      <nav class="jurus-nav" aria-label="Daftar jurus">
+        <p class="title" data-i18n="arena.jump">Lompat ke jurus</p>
+        <ol>
+          <li><a href="#tombol">Tombol</a></li>
+          <li><a href="#formulir">Formulir</a></li>
+          <li><a href="#hover">Hover</a></li>
+          <li><a href="#dialog">Dialog browser</a></li>
+          <li><a href="#dinamis">Konten dinamis</a></li>
+          <li><a href="#tabel">Tabel</a></li>
+          <li><a href="#upload">Upload file</a></li>
+          <li><a href="#download">Download file</a></li>
+          <li><a href="#dragdrop">Drag &amp; drop</a></li>
+          <li><a href="#iframe">iframe</a></li>
+          <li><a href="#tab">Tab baru</a></li>
+          <li><a href="#keyboard">Keyboard</a></li>
+          <li><a href="#toast-sec">Notifikasi sementara</a></li>
+          <li><a href="#api">Data dari API</a></li>
+        </ol>
+      </nav>
+
+    <div class="stations">
+      <!-- 1. Tombol -->
+      <section class="card station" id="tombol" aria-labelledby="h-tombol">
+        <div class="brief">
+          <div class="sec-head"><h2 id="h-tombol"><span class="n">1.</span> Tombol</h2><span class="mod-link">Modul 5</span></div>
+          <p>Tiga cara mengklik yang paling sering dipakai: klik biasa, klik dua kali, dan klik kanan.</p>
+          <p class="b-title">Yang dilatih</p>
+          <p class="skills"><code>click()</code><code>dblclick()</code><code data-ts="click({ button: 'right' })">click(button="right")</code></p>
+          <p class="b-title">Tugas</p>
+          <ol class="steps">
+            <li>Klik tombol <strong>Klik aku</strong> tiga kali, lalu pastikan penghitungnya menjadi 3.</li>
+            <li>Klik dua kali tombol di sebelahnya, lalu pastikan pesan double click muncul.</li>
+            <li>Klik kanan area bergaris, lalu pastikan pesan menu konteks muncul.</li>
+          </ol>
+          <p class="expect"><strong>Hasil yang diharapkan:</strong> penghitung berisi 3, dan dua pesan hasil muncul di bawah tombol.</p>
+        </div>
+        <div class="area">
+          <p class="area-label"><i class="ph ph-cursor-click" aria-hidden="true"></i>Area latihan</p>
+          <div class="row">
+            <button id="btn-click" data-testid="btn-click">Klik aku</button>
+            <button class="secondary" id="btn-dbl" data-testid="btn-dbl">Klik dua kali</button>
+          </div>
+          <p class="counter">Diklik: <output data-testid="click-count">0</output> kali</p>
+          <p data-testid="dbl-result" class="result"></p>
+          <div class="ctx" id="ctx-area" data-testid="ctx-area">Klik kanan di sini</div>
+          <p data-testid="ctx-result" class="result"></p>
+        </div>
+        <details class="answer" data-id="1"><summary><i class="ph ph-code" aria-hidden="true"></i>Script Playwright <span>jawaban, buka setelah mencoba sendiri</span></summary><div class="answer-body"></div></details>
+      </section>
+
+      <!-- 2. Formulir -->
+      <section class="card station" id="formulir" aria-labelledby="h-form">
+        <div class="brief">
+          <div class="sec-head"><h2 id="h-form"><span class="n">2.</span> Formulir</h2><span class="mod-link">Modul 5</span></div>
+          <p>Hampir semua aplikasi punya formulir: teks, radio, dropdown, pilihan ganda, tanggal, dan checkbox.</p>
+          <p class="b-title">Yang dilatih</p>
+          <p class="skills"><code>fill()</code><code>check()</code><code>uncheck()</code><code data-ts="selectOption()">select_option()</code><code data-ts="toHaveValue()">to_have_value()</code></p>
+          <p class="b-title">Tugas</p>
+          <ol class="steps">
+            <li>Isi nama dengan <code>Rina</code>, pilih level Mahir, dan bahasa Java.</li>
+            <li>Pastikan newsletter <em>tidak</em> dicentang.</li>
+            <li>Kirim formulir, lalu cek kalimat hasilnya persis.</li>
+          </ol>
+          <p class="expect"><strong>Hasil yang diharapkan:</strong> <code>Terkirim: Rina | level Mahir | bahasa java | browser - | newsletter tidak</code></p>
+        </div>
+        <div class="area">
+          <p class="area-label"><i class="ph ph-textbox" aria-hidden="true"></i>Area latihan</p>
+          <form id="practice-form" novalidate data-testid="practice-form">
+            <div class="form-grid">
+              <div class="field"><label for="fullname">Nama lengkap</label><input id="fullname" type="text" placeholder="Nama kamu" autocomplete="off" data-testid="fullname"></div>
+              <div class="field"><label for="lang">Bahasa favorit</label>
+                <select id="lang" data-testid="lang">
+                  <option value="">Pilih bahasa</option>
+                  <option value="python">Python</option>
+                  <option value="typescript">TypeScript</option>
+                  <option value="java">Java</option>
+                </select>
+              </div>
+              <div class="field full"><label for="notes">Catatan</label><textarea id="notes" data-testid="notes"></textarea></div>
+              <fieldset class="full">
+                <legend>Level kamu</legend>
+                <label><input type="radio" name="level" value="Pemula"> Pemula</label>
+                <label><input type="radio" name="level" value="Menengah"> Menengah</label>
+                <label><input type="radio" name="level" value="Mahir"> Mahir</label>
+              </fieldset>
+              <div class="field">
+                <label for="browsers">Browser yang dites</label>
+                <select id="browsers" multiple size="3" data-testid="browsers">
+                  <option>Chromium</option><option>Firefox</option><option>WebKit</option>
+                </select>
+                <div class="helper">Tahan Ctrl (Cmd di Mac) untuk memilih lebih dari satu.</div>
+              </div>
+              <div class="field"><label for="start">Tanggal mulai</label><input id="start" type="date" data-testid="start-date"></div>
+            </div>
+            <label class="inline field"><input type="checkbox" id="newsletter" data-testid="newsletter"> Berlangganan newsletter</label>
+            <div class="row"><button type="submit" data-testid="form-submit">Kirim formulir</button><button type="reset" class="ghost">Reset</button></div>
+          </form>
+          <p data-testid="form-result" role="status" class="result"></p>
+        </div>
+        <details class="answer" data-id="2"><summary><i class="ph ph-code" aria-hidden="true"></i>Script Playwright <span>jawaban, buka setelah mencoba sendiri</span></summary><div class="answer-body"></div></details>
+      </section>
+
+      <!-- 3. Hover -->
+      <section class="card station" id="hover" aria-labelledby="h-hover">
+        <div class="brief">
+          <div class="sec-head"><h2 id="h-hover"><span class="n">3.</span> Hover</h2><span class="mod-link">Modul 5</span></div>
+          <p>Elemen yang baru muncul saat kursor berada di atasnya, misalnya tooltip dan menu dropdown.</p>
+          <p class="b-title">Yang dilatih</p>
+          <p class="skills"><code>hover()</code><code data-ts="getByRole('tooltip')">get_by_role("tooltip")</code></p>
+          <p class="b-title">Tugas</p>
+          <ol class="steps">
+            <li>Arahkan kursor ke tombol pertama, lalu cek isi tooltip-nya.</li>
+            <li>Arahkan kursor ke tombol menu, lalu pastikan pilihan Furnitur terlihat.</li>
+          </ol>
+          <p class="expect"><strong>Hasil yang diharapkan:</strong> tooltip berisi sapaan, dan menu kategori terbuka.</p>
+        </div>
+        <div class="area">
+          <p class="area-label"><i class="ph ph-hand-pointing" aria-hidden="true"></i>Area latihan</p>
+          <div class="row">
+            <span class="tooltip-wrap">
+              <button class="secondary" id="hover-btn" aria-describedby="tip" data-testid="hover-btn">Arahkan ke sini</button>
+              <span role="tooltip" id="tip" hidden data-testid="tooltip">Halo dari tooltip! 👋</span>
+            </span>
+            <span class="menu" id="menu">
+              <button class="secondary" aria-haspopup="true" data-testid="menu-btn">Menu Produk <i class="ph ph-caret-down" aria-hidden="true"></i></button>
+              <ul hidden data-testid="menu-dropdown">
+                <li><a href="#hover">Elektronik</a></li>
+                <li><a href="#hover">Furnitur</a></li>
+                <li><a href="#hover">Aksesoris</a></li>
+              </ul>
+            </span>
+          </div>
+        </div>
+        <details class="answer" data-id="3"><summary><i class="ph ph-code" aria-hidden="true"></i>Script Playwright <span>jawaban, buka setelah mencoba sendiri</span></summary><div class="answer-body"></div></details>
+      </section>
+
+      <!-- 4. Dialog -->
+      <section class="card station" id="dialog" aria-labelledby="h-dialog">
+        <div class="brief">
+          <div class="sec-head"><h2 id="h-dialog"><span class="n">4.</span> Dialog browser</h2><span class="mod-link">Modul 9</span></div>
+          <p>Kotak dialog browser (alert, confirm, prompt) ditangani lewat handler event <code>dialog</code>.</p>
+          <p class="b-title">Yang dilatih</p>
+          <p class="skills"><code data-ts="page.once('dialog', ...)">page.once("dialog", ...)</code><code>accept()</code><code>dismiss()</code></p>
+          <p class="b-title">Tugas</p>
+          <ol class="steps">
+            <li>Tekan tombol prompt, lalu batalkan dialognya.</li>
+            <li>Cek pesan hasilnya di bawah tombol.</li>
+          </ol>
+          <p class="expect"><strong>Hasil yang diharapkan:</strong> teks hasil menyebut bahwa prompt dibatalkan.</p>
+        </div>
+        <div class="area">
+          <p class="area-label"><i class="ph ph-chat-centered-text" aria-hidden="true"></i>Area latihan</p>
+          <div class="row">
+            <button class="secondary" id="btn-alert" data-testid="btn-alert">Tampilkan alert</button>
+            <button class="secondary" id="btn-confirm" data-testid="btn-confirm">Tampilkan confirm</button>
+            <button class="secondary" id="btn-prompt" data-testid="btn-prompt">Tampilkan prompt</button>
+          </div>
+          <p data-testid="dialog-result" class="result"></p>
+        </div>
+        <details class="answer" data-id="4"><summary><i class="ph ph-code" aria-hidden="true"></i>Script Playwright <span>jawaban, buka setelah mencoba sendiri</span></summary><div class="answer-body"></div></details>
+      </section>
+
+      <!-- 5. Konten dinamis -->
+      <section class="card station" id="dinamis" aria-labelledby="h-dinamis">
+        <div class="brief">
+          <div class="sec-head"><h2 id="h-dinamis"><span class="n">5.</span> Konten dinamis</h2><span class="mod-link">Modul 6</span></div>
+          <p>Elemen yang muncul atau aktif belakangan dengan auto-waiting.</p>
+          <p class="b-title">Yang dilatih</p>
+          <p class="skills"><code data-ts="toBeDisabled()">to_be_disabled()</code><code data-ts="toBeEnabled()">to_be_enabled()</code><code data-ts="toHaveCount()">to_have_count()</code><code>timeout</code></p>
+          <p class="b-title">Tugas</p>
+          <ol class="steps">
+            <li>Pastikan tombol Proses belum aktif saat baru dibuka, lalu tunggu sampai aktif dan klik.</li>
+            <li>Tekan Muat data, lalu pastikan daftarnya berisi 3 laporan.</li>
+          </ol>
+          <p class="expect"><strong>Hasil yang diharapkan:</strong> semua asersi lulus tanpa sleep.</p>
+        </div>
+        <div class="area">
+          <p class="area-label"><i class="ph ph-timer" aria-hidden="true"></i>Area latihan</p>
+          <div><button id="btn-load" data-testid="btn-load">Muat data</button></div>
+          <div id="load-area"></div>
+          <div class="row"><button class="secondary" id="btn-late" data-testid="btn-late" disabled>Proses</button><span class="muted">Aktif 2 detik setelah halaman dibuka</span></div>
+          <p data-testid="late-result" class="result"></p>
+          <div>
+            <div class="prog-row"><label for="prog">Progress unduhan</label><span data-testid="prog-text">0%</span></div>
+            <progress id="prog" max="100" value="0"></progress>
+          </div>
+          <div><button class="secondary" id="btn-prog" data-testid="btn-prog">Mulai unduh</button></div>
+        </div>
+        <details class="answer" data-id="5"><summary><i class="ph ph-code" aria-hidden="true"></i>Script Playwright <span>jawaban, buka setelah mencoba sendiri</span></summary><div class="answer-body"></div></details>
+      </section>
+
+      <!-- 6. Tabel -->
+      <section class="card station" id="tabel" aria-labelledby="h-tabel">
+        <div class="brief">
+          <div class="sec-head"><h2 id="h-tabel"><span class="n">6.</span> Tabel</h2><span class="mod-link">Modul 4 &amp; 9</span></div>
+          <p>Mencari baris berdasarkan isinya, mengklik tombol di baris itu, dan memeriksa urutan data.</p>
+          <p class="b-title">Yang dilatih</p>
+          <p class="skills"><code data-ts="getByRole('row')">get_by_role("row")</code><code data-ts="filter({ hasText: ... })">filter(has_text=...)</code><code data-ts="toHaveText([...])">to_have_text([...])</code></p>
+          <p class="b-title">Tugas</p>
+          <ol class="steps">
+            <li>Hitung baris yang berstatus Remedial (seharusnya 2).</li>
+            <li>Klik tombol Detail di baris milik Budi.</li>
+            <li>Urutkan nilai tertinggi, lalu cek urutan nama siswa.</li>
+          </ol>
+          <p class="expect"><strong>Hasil yang diharapkan:</strong> hasil detail menyebut Budi, urutan: Citra, Dewi, Andi, Eko, Budi.</p>
+        </div>
+        <div class="area">
+          <p class="area-label"><i class="ph ph-table" aria-hidden="true"></i>Area latihan</p>
+          <div><button class="secondary" id="btn-sort" data-testid="btn-sort">Urutkan nilai tertinggi</button></div>
+          <div class="table-wrap">
+            <table data-testid="students-table">
+              <caption class="sr-only">Daftar Siswa</caption>
+              <thead><tr><th>Nama</th><th>Kelas</th><th>Nilai</th><th>Status</th><th>Aksi</th></tr></thead>
+              <tbody id="students"></tbody>
+            </table>
+          </div>
+          <p data-testid="table-result" class="result"></p>
+        </div>
+        <details class="answer" data-id="6"><summary><i class="ph ph-code" aria-hidden="true"></i>Script Playwright <span>jawaban, buka setelah mencoba sendiri</span></summary><div class="answer-body"></div></details>
+      </section>
+
+      <!-- 7. Upload -->
+      <section class="card station" id="upload" aria-labelledby="h-upload">
+        <div class="brief">
+          <div class="sec-head"><h2 id="h-upload"><span class="n">7.</span> Upload file</h2><span class="mod-link">Modul 5</span></div>
+          <p>Memilih file tanpa membuka dialog sistem operasi native.</p>
+          <p class="b-title">Yang dilatih</p>
+          <p class="skills"><code data-ts="setInputFiles()">set_input_files()</code></p>
+          <p class="b-title">Tugas</p>
+          <ol class="steps">
+            <li>Unggah dua file sekaligus bernama <code>a.txt</code> dan <code>b.txt</code>.</li>
+            <li>Cek kalimat hasil di bawah kolom file.</li>
+          </ol>
+          <p class="expect"><strong>Hasil yang diharapkan:</strong> <code>File terpilih: a.txt, b.txt</code></p>
+        </div>
+        <div class="area">
+          <p class="area-label"><i class="ph ph-upload-simple" aria-hidden="true"></i>Area latihan</p>
+          <div>
+            <label for="file">Pilih file</label>
+            <input id="file" type="file" multiple data-testid="file-input">
+          </div>
+          <p data-testid="upload-result" class="result"></p>
+        </div>
+        <details class="answer" data-id="7"><summary><i class="ph ph-code" aria-hidden="true"></i>Script Playwright <span>jawaban, buka setelah mencoba sendiri</span></summary><div class="answer-body"></div></details>
+      </section>
+
+      <!-- 8. Download -->
+      <section class="card station" id="download" aria-labelledby="h-download">
+        <div class="brief">
+          <div class="sec-head"><h2 id="h-download"><span class="n">8.</span> Download file</h2><span class="mod-link">Modul 9</span></div>
+          <p>Menangkap file yang diunduh dan memverifikasi nama filenya.</p>
+          <p class="b-title">Yang dilatih</p>
+          <p class="skills"><code data-ts="waitForEvent('download')">expect_download()</code><code data-ts="saveAs()">save_as()</code></p>
+          <p class="b-title">Tugas</p>
+          <ol class="steps">
+            <li>Mulai menunggu download, lalu klik link unduh.</li>
+            <li>Simpan file-nya, lalu periksa nama dan isinya.</li>
+          </ol>
+          <p class="expect"><strong>Hasil yang diharapkan:</strong> file bernama <code>laporan.csv</code>.</p>
+        </div>
+        <div class="area">
+          <p class="area-label"><i class="ph ph-download-simple" aria-hidden="true"></i>Area latihan</p>
+          <div><a class="btn secondary" href="download/laporan.csv" download data-testid="download-link"><i class="ph ph-download-simple" aria-hidden="true"></i>Unduh laporan</a></div>
+        </div>
+        <details class="answer" data-id="8"><summary><i class="ph ph-code" aria-hidden="true"></i>Script Playwright <span>jawaban, buka setelah mencoba sendiri</span></summary><div class="answer-body"></div></details>
+      </section>
+
+      <!-- 9. Drag & drop -->
+      <section class="card station" id="dragdrop" aria-labelledby="h-drag">
+        <div class="brief">
+          <div class="sec-head"><h2 id="h-drag"><span class="n">9.</span> Drag &amp; drop</h2><span class="mod-link">Modul 5</span></div>
+          <p>Menyeret elemen lalu melepasnya di wadah drop target.</p>
+          <p class="b-title">Yang dilatih</p>
+          <p class="skills"><code data-ts="dragTo()">drag_to()</code><code data-ts="getByText(..., { exact: true })">get_by_text(..., exact=True)</code></p>
+          <p class="b-title">Tugas</p>
+          <ol class="steps">
+            <li>Seret buah kedua (Jeruk) dan ketiga (Mangga) ke keranjang.</li>
+            <li>Cek daftar buah di keranjang.</li>
+          </ol>
+          <p class="expect"><strong>Hasil yang diharapkan:</strong> <code>Isi keranjang: Jeruk, Mangga</code></p>
+        </div>
+        <div class="area">
+          <p class="area-label"><i class="ph ph-hand-grabbing" aria-hidden="true"></i>Area latihan</p>
+          <div class="drag-row">
+            <span class="drag-item" draggable="true" data-testid="fruit">Apel</span>
+            <span class="drag-item" draggable="true" data-testid="fruit">Jeruk</span>
+            <span class="drag-item" draggable="true" data-testid="fruit">Mangga</span>
+          </div>
+          <div class="drop-zone" id="basket" data-testid="basket" aria-label="Keranjang buah"><i class="ph ph-basket" aria-hidden="true"></i><span>Tarik buah ke sini</span></div>
+          <p data-testid="drag-result" class="result">Isi keranjang: -</p>
+        </div>
+        <details class="answer" data-id="9"><summary><i class="ph ph-code" aria-hidden="true"></i>Script Playwright <span>jawaban, buka setelah mencoba sendiri</span></summary><div class="answer-body"></div></details>
+      </section>
+
+      <!-- 10. iframe -->
+      <section class="card station" id="iframe" aria-labelledby="h-iframe">
+        <div class="brief">
+          <div class="sec-head"><h2 id="h-iframe"><span class="n">10.</span> iframe</h2><span class="mod-link">Modul 9</span></div>
+          <p>Formulir berada di dokumen terpisah (iframe). Gunakan <code>frameLocator()</code> untuk berinteraksi.</p>
+          <p class="b-title">Yang dilatih</p>
+          <p class="skills"><code data-ts="frameLocator()">frame_locator()</code><code data-ts="contentFrame()">content_frame</code></p>
+          <p class="b-title">Tugas</p>
+          <ol class="steps">
+            <li>Isi email tanpa tanda <code>@</code>, lalu tekan Daftar.</li>
+            <li>Cek pesan status di dalam iframe.</li>
+          </ol>
+          <p class="expect"><strong>Hasil yang diharapkan:</strong> status menyebut <code>Email tidak valid</code>.</p>
+        </div>
+        <div class="area">
+          <p class="area-label"><i class="ph ph-browser" aria-hidden="true"></i>Area latihan</p>
+          <iframe src="frame.html" title="Formulir newsletter" data-testid="newsletter-iframe"></iframe>
+        </div>
+        <details class="answer" data-id="10"><summary><i class="ph ph-code" aria-hidden="true"></i>Script Playwright <span>jawaban, buka setelah mencoba sendiri</span></summary><div class="answer-body"></div></details>
+      </section>
+
+      <!-- 11. Tab baru -->
+      <section class="card station" id="tab" aria-labelledby="h-tab">
+        <div class="brief">
+          <div class="sec-head"><h2 id="h-tab"><span class="n">11.</span> Tab baru</h2><span class="mod-link">Modul 9</span></div>
+          <p>Tautan membuka halaman di tab baru. Tangkap objek <code>Page</code> baru dari browser context.</p>
+          <p class="b-title">Yang dilatih</p>
+          <p class="skills"><code data-ts="context.waitForEvent('page')">context.expect_page()</code><code>page.close()</code></p>
+          <p class="b-title">Tugas</p>
+          <ol class="steps">
+            <li>Tunggu tab baru dibuka dari context, klik tautan.</li>
+            <li>Periksa judul tab baru, lalu tutup tab tersebut.</li>
+          </ol>
+          <p class="expect"><strong>Hasil yang diharapkan:</strong> tab baru berjudul Pusat Bantuan, tab asal tetap utuh.</p>
+        </div>
+        <div class="area">
+          <p class="area-label"><i class="ph ph-browsers" aria-hidden="true"></i>Area latihan</p>
+          <div><a href="newtab.html" target="_blank" data-testid="newtab-link">Buka pusat bantuan</a> <i class="ph ph-arrow-square-out muted" aria-hidden="true"></i></div>
+        </div>
+        <details class="answer" data-id="11"><summary><i class="ph ph-code" aria-hidden="true"></i>Script Playwright <span>jawaban, buka setelah mencoba sendiri</span></summary><div class="answer-body"></div></details>
+      </section>
+
+      <!-- 12. Keyboard -->
+      <section class="card station" id="keyboard" aria-labelledby="h-key">
+        <div class="brief">
+          <div class="sec-head"><h2 id="h-key"><span class="n">12.</span> Keyboard</h2><span class="mod-link">Modul 5</span></div>
+          <p>Mengetik tombol tunggal, pengetikan berurutan, dan tombol kombinasi.</p>
+          <p class="b-title">Yang dilatih</p>
+          <p class="skills"><code>press()</code><code data-ts="pressSequentially()">press_sequentially()</code></p>
+          <p class="b-title">Tugas</p>
+          <ol class="steps">
+            <li>Ketik <code>halo</code> huruf demi huruf, cek tombol terakhir.</li>
+            <li>Tekan Enter, lalu Shift+ArrowLeft.</li>
+          </ol>
+          <p class="expect"><strong>Hasil yang diharapkan:</strong> tombol tercatat berturut-turut <code>o</code>, <code>Enter</code>, <code>Shift+ArrowLeft</code>.</p>
+        </div>
+        <div class="area">
+          <p class="area-label"><i class="ph ph-keyboard" aria-hidden="true"></i>Area latihan</p>
+          <div>
+            <label for="keys">Ketik di sini</label>
+            <input id="keys" type="text" placeholder="Tekan tombol apa saja" autocomplete="off" data-testid="keys-input">
+          </div>
+          <p class="last-key">Tombol terakhir: <output data-testid="last-key">-</output></p>
+        </div>
+        <details class="answer" data-id="12"><summary><i class="ph ph-code" aria-hidden="true"></i>Script Playwright <span>jawaban, buka setelah mencoba sendiri</span></summary><div class="answer-body"></div></details>
+      </section>
+
+      <!-- 13. Toast -->
+      <section class="card station" id="toast-sec" aria-labelledby="h-toast">
+        <div class="brief">
+          <div class="sec-head"><h2 id="h-toast"><span class="n">13.</span> Notifikasi sementara</h2><span class="mod-link">Modul 6</span></div>
+          <p>Toast muncul sementara lalu menghilang otomatis setelah durasi tertentu.</p>
+          <p class="b-title">Yang dilatih</p>
+          <p class="skills"><code data-ts="toBeVisible()">to_be_visible()</code><code data-ts="toBeHidden()">to_be_hidden()</code></p>
+          <p class="b-title">Tugas</p>
+          <ol class="steps">
+            <li>Tekan tombol Simpan, pastikan toast muncul.</li>
+            <li>Tunggu sampai toast menghilang secara alami.</li>
+          </ol>
+          <p class="expect"><strong>Hasil yang diharapkan:</strong> toast terbukti muncul dan terbukti menghilang.</p>
+        </div>
+        <div class="area">
+          <p class="area-label"><i class="ph ph-bell-simple" aria-hidden="true"></i>Area latihan</p>
+          <div><button id="btn-save" data-testid="btn-save">Simpan</button></div>
+        </div>
+        <details class="answer" data-id="13"><summary><i class="ph ph-code" aria-hidden="true"></i>Script Playwright <span>jawaban, buka setelah mencoba sendiri</span></summary><div class="answer-body"></div></details>
+      </section>
+
+      <!-- 14. Data dari API -->
+      <section class="card station" id="api" aria-labelledby="h-api">
+        <div class="brief">
+          <div class="sec-head"><h2 id="h-api"><span class="n">14.</span> Data dari API</h2><span class="mod-link">Modul 13</span></div>
+          <p>Daftar produk diambil dari <code>/api/products</code>. Gunakan network mocking untuk menguji state kosong.</p>
+          <p class="b-title">Yang dilatih</p>
+          <p class="skills"><code>page.route()</code><code>route.fulfill()</code></p>
+          <p class="b-title">Tugas</p>
+          <ol class="steps">
+            <li>Mock route <code>/api/products</code> agar mengembalikan daftar kosong.</li>
+            <li>Klik Ambil produk, cek status jumlah produk.</li>
+          </ol>
+          <p class="expect"><strong>Hasil yang diharapkan:</strong> tertulis <code>0 produk</code> dan daftar tetap kosong.</p>
+        </div>
+        <div class="area">
+          <p class="area-label"><i class="ph ph-plugs-connected" aria-hidden="true"></i>Area latihan</p>
+          <div><button id="btn-fetch" data-testid="btn-fetch">Ambil produk</button></div>
+          <p data-testid="api-count" class="result"></p>
+          <ul id="api-list" data-testid="api-list"></ul>
+        </div>
+        <details class="answer" data-id="14"><summary><i class="ph ph-code" aria-hidden="true"></i>Script Playwright <span>jawaban, buka setelah mencoba sendiri</span></summary><div class="answer-body"></div></details>
+      </section>
+    </div>
+    </div>
+  </main>
+  <div class="toast" role="status" id="toast"></div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const tid = (id) => document.querySelector(`[data-testid="${id}"]`);
+    window.PG?.registerI18n({
+      en: {
+        'page.title': 'Practice Arena — QA Playground',
+        'arena.h1': 'Practice Arena',
+        'arena.desc': 'Each station includes a brief, task checklist, and interactive practice area. Work through challenges 1 to 14.',
+        'arena.how1': 'Read the brief and tasks',
+        'arena.how2': 'Try manually first',
+        'arena.how3': 'Write your own test',
+        'arena.how4': 'Open the solution to compare',
+        'arena.jump': 'Jump to challenge',
+      },
+      id: {
+        'page.title': 'Arena Latihan — QA Playground',
+        'arena.h1': 'Arena latihan',
+        'arena.desc': 'Setiap jurus punya brief dan tugas, lalu area latihan untuk mencobanya. Kerjakan satu per satu, dari jurus 1 sampai 14.',
+        'arena.how1': 'Baca brief dan tugasnya',
+        'arena.how2': 'Coba dulu secara manual',
+        'arena.how3': 'Tulis test-nya sendiri',
+        'arena.how4': 'Buka jawaban untuk membandingkan',
+        'arena.jump': 'Lompat ke jurus',
+      },
+    });
+    const Kit = window.Kit || {
+      esc: (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+    };
+
+    // Kumpulan snippet kode jawaban Playwright
+    const ANSWERS = {
+      1: {
+        ts: `import { test, expect } from '@playwright/test';
+
+test('jurus 1: klik biasa, double click, dan klik kanan', async ({ page }) => {
+  await page.goto('arena.html#tombol');
+  const btn = page.locator('#btn-click');
+  for (let i = 0; i < 3; i++) {
+    await btn.click();
+  }
+  await expect(page.getByTestId('click-count')).toHaveText('3');
+
+  await page.locator('#btn-dbl').dblclick();
+  await expect(page.getByTestId('dbl-result')).toHaveText('Double click terdeteksi!');
+
+  await page.locator('#ctx-area').click({ button: 'right' });
+  await expect(page.getByTestId('ctx-result')).toHaveText('Menu konteks dibuka');
+});`,
+        py: `from playwright.sync_api import Page, expect
+
+def test_tombol(page: Page):
+    page.goto("arena.html#tombol")
+    btn = page.locator("#btn-click")
+    for _ in range(3):
+        btn.click()
+    expect(page.get_by_test_id("click-count")).to_have_text("3")
+
+    page.locator("#btn-dbl").dblclick()
+    expect(page.get_by_test_id("dbl-result")).to_have_text("Double click terdeteksi!")
+
+    page.locator("#ctx-area").click(button="right")
+    expect(page.get_by_test_id("ctx-result")).to_have_text("Menu konteks dibuka")`
+      },
+      2: {
+        ts: `import { test, expect } from '@playwright/test';
+
+test('jurus 2: mengisi dan mengirim formulir', async ({ page }) => {
+  await page.goto('arena.html#formulir');
+  await page.getByLabel('Nama lengkap').fill('Rina');
+  await page.getByLabel('Mahir').check();
+  await page.getByLabel('Bahasa favorit').selectOption('java');
+  await page.getByLabel('Berlangganan newsletter').uncheck();
+  await page.getByRole('button', { name: 'Kirim formulir' }).click();
+
+  await expect(page.getByTestId('form-result')).toHaveText(
+    'Terkirim: Rina | level Mahir | bahasa java | browser - | newsletter tidak'
+  );
+});`,
+        py: `from playwright.sync_api import Page, expect
+
+def test_formulir(page: Page):
+    page.goto("arena.html#formulir")
+    page.get_by_label("Nama lengkap").fill("Rina")
+    page.get_by_label("Mahir").check()
+    page.get_by_label("Bahasa favorit").select_option("java")
+    page.get_by_label("Berlangganan newsletter").uncheck()
+    page.get_by_role("button", name="Kirim formulir").click()
+
+    expect(page.get_by_test_id("form-result")).to_have_text(
+        "Terkirim: Rina | level Mahir | bahasa java | browser - | newsletter tidak"
+    )`
+      },
+      3: {
+        ts: `import { test, expect } from '@playwright/test';
+
+test('jurus 3: hover tooltip dan menu dropdown', async ({ page }) => {
+  await page.goto('arena.html#hover');
+  await page.getByRole('button', { name: 'Arahkan ke sini' }).hover();
+  await expect(page.getByRole('tooltip')).toBeVisible();
+  await expect(page.getByRole('tooltip')).toHaveText('Halo dari tooltip! 👋');
+
+  await page.getByRole('button', { name: 'Menu Produk' }).hover();
+  await expect(page.getByRole('link', { name: 'Furnitur' })).toBeVisible();
+});`,
+        py: `from playwright.sync_api import Page, expect
+
+def test_hover(page: Page):
+    page.goto("arena.html#hover")
+    page.get_by_role("button", name="Arahkan ke sini").hover()
+    expect(page.get_by_role("tooltip")).to_be_visible()
+    expect(page.get_by_role("tooltip")).to_have_text("Halo dari tooltip! 👋")
+
+    page.get_by_role("button", name="Menu Produk").hover()
+    expect(page.get_by_role("link", name="Furnitur")).to_be_visible()`
+      },
+      4: {
+        ts: `import { test, expect } from '@playwright/test';
+
+test('jurus 4: menangani prompt dan membatalkannya', async ({ page }) => {
+  await page.goto('arena.html#dialog');
+  page.once('dialog', async (dialog) => {
+    expect(dialog.message()).toBe('Siapa namamu?');
+    await dialog.dismiss();
+  });
+  await page.getByRole('button', { name: 'Tampilkan prompt' }).click();
+  await expect(page.getByTestId('dialog-result')).toHaveText('Prompt dibatalkan');
+});`,
+        py: `from playwright.sync_api import Page, expect
+
+def test_dialog(page: Page):
+    page.goto("arena.html#dialog")
+    def handle_dialog(dialog):
+        assert dialog.message == "Siapa namamu?"
+        dialog.dismiss()
+    page.once("dialog", handle_dialog)
+    page.get_by_role("button", name="Tampilkan prompt").click()
+    expect(page.get_by_test_id("dialog-result")).to_have_text("Prompt dibatalkan")`
+      },
+      5: {
+        ts: `import { test, expect } from '@playwright/test';
+
+test('jurus 5: konten dinamis dengan auto-waiting', async ({ page }) => {
+  await page.goto('arena.html#dinamis');
+  const btnLate = page.getByRole('button', { name: 'Proses' });
+  await expect(btnLate).toBeDisabled();
+  await expect(btnLate).toBeEnabled({ timeout: 5000 });
+  await btnLate.click();
+  await expect(page.getByTestId('late-result')).toHaveText('Diproses!');
+
+  await page.getByRole('button', { name: 'Muat data' }).click();
+  await expect(page.getByTestId('loaded-list').getByRole('listitem')).toHaveCount(3);
+});`,
+        py: `from playwright.sync_api import Page, expect
+
+def test_dinamis(page: Page):
+    page.goto("arena.html#dinamis")
+    btn_late = page.get_by_role("button", name="Proses")
+    expect(btn_late).to_be_disabled()
+    expect(btn_late).to_be_enabled(timeout=5000)
+    btn_late.click()
+    expect(page.get_by_test_id("late-result")).to_have_text("Diproses!")
+
+    page.get_by_role("button", name="Muat data").click()
+    expect(page.get_by_test_id("loaded-list").get_by_role("listitem")).to_have_count(3)`
+      },
+      6: {
+        ts: `import { test, expect } from '@playwright/test';
+
+test('jurus 6: filter dan aksi baris tabel', async ({ page }) => {
+  await page.goto('arena.html#tabel');
+  const remedialRows = page.locator('#students tr').filter({ hasText: 'Remedial' });
+  await expect(remedialRows).toHaveCount(2);
+
+  const budiRow = page.locator('#students tr').filter({ hasText: 'Budi' });
+  await budiRow.getByRole('button', { name: 'Detail' }).click();
+  await expect(page.getByTestId('table-result')).toHaveText('Detail: Budi');
+
+  await page.getByRole('button', { name: 'Urutkan nilai tertinggi' }).click();
+  const names = page.locator('#students tr td:first-child');
+  await expect(names).toHaveText(['Citra', 'Dewi', 'Andi', 'Eko', 'Budi']);
+});`,
+        py: `from playwright.sync_api import Page, expect
+
+def test_tabel(page: Page):
+    page.goto("arena.html#tabel")
+    remedial_rows = page.locator("#students tr").filter(has_text="Remedial")
+    expect(remedial_rows).to_have_count(2)
+
+    budi_row = page.locator("#students tr").filter(has_text="Budi")
+    budi_row.get_by_role("button", name="Detail").click()
+    expect(page.get_by_test_id("table-result")).to_have_text("Detail: Budi")
+
+    page.get_by_role("button", name="Urutkan nilai tertinggi").click()
+    names = page.locator("#students tr td:first-child")
+    expect(names).to_have_text(["Citra", "Dewi", "Andi", "Eko", "Budi"])`
+      },
+      7: {
+        ts: `import { test, expect } from '@playwright/test';
+
+test('jurus 7: unggah multi file langsung dari memori', async ({ page }) => {
+  await page.goto('arena.html#upload');
+  await page.locator('#file').setInputFiles([
+    { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('konten A') },
+    { name: 'b.txt', mimeType: 'text/plain', buffer: Buffer.from('konten B') },
+  ]);
+  await expect(page.getByTestId('upload-result')).toHaveText('File terpilih: a.txt, b.txt');
+});`,
+        py: `from playwright.sync_api import Page, expect
+
+def test_upload(page: Page):
+    page.goto("arena.html#upload")
+    page.locator("#file").set_input_files([
+        {"name": "a.txt", "mimeType": "text/plain", "buffer": b"konten A"},
+        {"name": "b.txt", "mimeType": "text/plain", "buffer": b"konten B"},
+    ])
+    expect(page.get_by_test_id("upload-result")).to_have_text("File terpilih: a.txt, b.txt")`
+      },
+      8: {
+        ts: `import { test, expect } from '@playwright/test';
+
+test('jurus 8: menangkap event download', async ({ page }) => {
+  await page.goto('arena.html#download');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Unduh laporan' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('laporan.csv');
+});`,
+        py: `from playwright.sync_api import Page, expect
+
+def test_download(page: Page):
+    page.goto("arena.html#download")
+    with page.expect_download() as download_info:
+        page.get_by_role("link", name="Unduh laporan").click()
+    download = download_info.value
+    assert download.suggested_filename == "laporan.csv"`
+      },
+      9: {
+        ts: `import { test, expect } from '@playwright/test';
+
+test('jurus 9: drag and drop elemen ke keranjang', async ({ page }) => {
+  await page.goto('arena.html#dragdrop');
+  const fruits = page.getByTestId('fruit');
+  const basket = page.getByTestId('basket');
+  await fruits.nth(1).dragTo(basket);
+  await fruits.nth(2).dragTo(basket);
+  await expect(page.getByTestId('drag-result')).toHaveText('Isi keranjang: Jeruk, Mangga');
+});`,
+        py: `from playwright.sync_api import Page, expect
+
+def test_dragdrop(page: Page):
+    page.goto("arena.html#dragdrop")
+    fruits = page.get_by_test_id("fruit")
+    basket = page.get_by_test_id("basket")
+    fruits.nth(1).drag_to(basket)
+    fruits.nth(2).drag_to(basket)
+    expect(page.get_by_test_id("drag-result")).to_have_text("Isi keranjang: Jeruk, Mangga")`
+      },
+      10: {
+        ts: `import { test, expect } from '@playwright/test';
+
+test('jurus 10: masuk ke dokumen iframe', async ({ page }) => {
+  await page.goto('arena.html#iframe');
+  const frame = page.frameLocator('iframe[title="Formulir newsletter"]');
+  await frame.getByLabel('Email').fill('tanpa-at-domain');
+  await frame.getByRole('button', { name: 'Daftar' }).click();
+  await expect(frame.getByRole('status')).toHaveText('Email tidak valid');
+});`,
+        py: `from playwright.sync_api import Page, expect
+
+def test_iframe(page: Page):
+    page.goto("arena.html#iframe")
+    frame = page.frame_locator('iframe[title="Formulir newsletter"]')
+    frame.get_by_label("Email").fill("tanpa-at-domain")
+    frame.get_by_role("button", name="Daftar").click()
+    expect(frame.get_by_role("status")).to_have_text("Email tidak valid")`
+      },
+      11: {
+        ts: `import { test, expect } from '@playwright/test';
+
+test('jurus 11: menangkap tab baru', async ({ context, page }) => {
+  await page.goto('arena.html#tab');
+  const newPagePromise = context.waitForEvent('page');
+  await page.getByRole('link', { name: 'Buka pusat bantuan' }).click();
+  const newPage = await newPagePromise;
+  await expect(newPage.getByRole('heading', { level: 1 })).toHaveText('Pusat Bantuan');
+  await newPage.close();
+  expect(context.pages()).toHaveLength(1);
+});`,
+        py: `from playwright.sync_api import BrowserContext, Page, expect
+
+def test_tab_baru(context: BrowserContext, page: Page):
+    page.goto("arena.html#tab")
+    with context.expect_page() as new_page_info:
+        page.get_by_role("link", name="Buka pusat bantuan").click()
+    new_page = new_page_info.value
+    expect(new_page.get_by_role("heading", level=1)).to_have_text("Pusat Bantuan")
+    new_page.close()
+    assert len(context.pages) == 1`
+      },
+      12: {
+        ts: `import { test, expect } from '@playwright/test';
+
+test('jurus 12: pengetikan dan tombol kombinasi', async ({ page }) => {
+  await page.goto('arena.html#keyboard');
+  const input = page.getByLabel('Ketik di sini');
+  await input.pressSequentially('halo');
+  await expect(page.getByTestId('last-key')).toHaveText('o');
+  await input.press('Enter');
+  await expect(page.getByTestId('last-key')).toHaveText('Enter');
+  await input.press('Shift+ArrowLeft');
+  await expect(page.getByTestId('last-key')).toHaveText('Shift+ArrowLeft');
+});`,
+        py: `from playwright.sync_api import Page, expect
+
+def test_keyboard(page: Page):
+    page.goto("arena.html#keyboard")
+    input_el = page.get_by_label("Ketik di sini")
+    input_el.press_sequentially("halo")
+    expect(page.get_by_test_id("last-key")).to_have_text("o")
+    input_el.press("Enter")
+    expect(page.get_by_test_id("last-key")).to_have_text("Enter")
+    input_el.press("Shift+ArrowLeft")
+    expect(page.get_by_test_id("last-key")).to_have_text("Shift+ArrowLeft")`
+      },
+      13: {
+        ts: `import { test, expect } from '@playwright/test';
+
+test('jurus 13: verifikasi toast sementara', async ({ page }) => {
+  await page.goto('arena.html#toast-sec');
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  const toast = page.locator('#toast');
+  await expect(toast).toBeVisible();
+  await expect(toast).toHaveText('Data tersimpan');
+  await expect(toast).toBeHidden({ timeout: 5000 });
+});`,
+        py: `from playwright.sync_api import Page, expect
+
+def test_toast(page: Page):
+    page.goto("arena.html#toast-sec")
+    page.get_by_role("button", name="Simpan").click()
+    toast = page.locator("#toast")
+    expect(toast).to_be_visible()
+    expect(toast).to_have_text("Data tersimpan")
+    expect(toast).to_be_hidden(timeout=5000)`
+      },
+      14: {
+        ts: `import { test, expect } from '@playwright/test';
+
+test('jurus 14: mocking API respon kosong', async ({ page }) => {
+  await page.route('**/api/products', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ total: 0, data: [] }),
+    });
+  });
+  await page.goto('arena.html#api');
+  await page.getByRole('button', { name: 'Ambil produk' }).click();
+  await expect(page.getByTestId('api-count')).toHaveText('0 produk');
+  await expect(page.locator('#api-list li')).toHaveCount(0);
+});`,
+        py: `from playwright.sync_api import Page, expect
+
+def test_api_mock(page: Page):
+    def handle_route(route):
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body='{"total": 0, "data": []}'
+        )
+    page.route("**/api/products", handle_route)
+    page.goto("arena.html#api")
+    page.get_by_role("button", name="Ambil produk").click()
+    expect(page.get_by_test_id("api-count")).to_have_text("0 produk")
+    expect(page.locator("#api-list li")).to_have_count(0)`
+      }
+    };
+
+    let activeLang = 'ts';
+    function renderAnswer(det) {
+      const id = det.dataset.id;
+      const snippet = ANSWERS[id];
+      if (!snippet) return;
+      const body = det.querySelector('.answer-body');
+      body.innerHTML = `
+        <div class="lang-tabs" role="tablist" aria-label="Bahasa jawaban">
+          <button type="button" role="tab" data-lang="ts" aria-selected="${activeLang === 'ts'}">TypeScript</button>
+          <button type="button" role="tab" data-lang="py" aria-selected="${activeLang === 'py'}">Python</button>
+        </div>
+        <pre><code>${window.SyntaxHL ? SyntaxHL.highlight(activeLang === 'ts' ? snippet.ts : snippet.py, activeLang) : (activeLang === 'ts' ? Kit.esc(snippet.ts) : Kit.esc(snippet.py))}</code></pre>`;
+      body.querySelectorAll('[data-lang]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeLang = btn.dataset.lang;
+          renderAnswer(det);
+        });
+      });
+    }
+
+    document.querySelectorAll('details.answer').forEach((det) => {
+      det.addEventListener('toggle', () => {
+        if (det.open) renderAnswer(det);
+      });
+    });
+
+    // 1. Tombol
+    let clicks = 0;
+    $('#btn-click').addEventListener('click', () => (tid('click-count').textContent = ++clicks));
+    $('#btn-dbl').addEventListener('dblclick', () => (tid('dbl-result').textContent = 'Double click terdeteksi!'));
+    $('#ctx-area').addEventListener('contextmenu', (e) => { e.preventDefault(); tid('ctx-result').textContent = 'Menu konteks dibuka'; });
+
+    // 2. Formulir
+    $('#practice-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const level = document.querySelector('input[name=level]:checked')?.value ?? '-';
+      const browsers = [...$('#browsers').selectedOptions].map((o) => o.value).join(', ') || '-';
+      tid('form-result').textContent =
+        `Terkirim: ${$('#fullname').value || '-'} | level ${level} | bahasa ${$('#lang').value || '-'} | browser ${browsers} | newsletter ${$('#newsletter').checked ? 'ya' : 'tidak'}`;
+    });
+    $('#practice-form').addEventListener('reset', () => (tid('form-result').textContent = ''));
+
+    // 3. Hover
+    const hb = $('#hover-btn');
+    hb.addEventListener('mouseenter', () => ($('#tip').hidden = false));
+    hb.addEventListener('mouseleave', () => ($('#tip').hidden = true));
+    const menu = $('#menu');
+    menu.addEventListener('mouseenter', () => (menu.querySelector('ul').hidden = false));
+    menu.addEventListener('mouseleave', () => (menu.querySelector('ul').hidden = true));
+
+    // 4. Dialog
+    $('#btn-alert').addEventListener('click', () => { alert('Ini alert dari Arena!'); tid('dialog-result').textContent = 'Alert ditutup'; });
+    $('#btn-confirm').addEventListener('click', () => { tid('dialog-result').textContent = `Kamu memilih: ${confirm('Yakin mau lanjut?') ? 'OK' : 'Batal'}`; });
+    $('#btn-prompt').addEventListener('click', () => {
+      const name = prompt('Siapa namamu?');
+      tid('dialog-result').textContent = name === null ? 'Prompt dibatalkan' : `Halo, ${name}!`;
+    });
+
+    // 5. Dinamis
+    $('#btn-load').addEventListener('click', () => {
+      const area = $('#load-area');
+      area.innerHTML = '<span class="spinner"></span> Memuat...';
+      setTimeout(() => {
+        area.innerHTML = '<p class="success" role="status">Data berhasil dimuat</p><ul data-testid="loaded-list"><li>Laporan Januari</li><li>Laporan Februari</li><li>Laporan Maret</li></ul>';
+      }, 1500);
+    });
+    const enableLate = () => setTimeout(() => ($('#btn-late').disabled = false), 2000);
+    if (document.readyState === 'complete') enableLate();
+    else window.addEventListener('load', enableLate);
+    $('#btn-late').addEventListener('click', () => (tid('late-result').textContent = 'Diproses!'));
+    $('#btn-prog').addEventListener('click', () => {
+      let v = 0;
+      const t = setInterval(() => {
+        v += 10; $('#prog').value = v; tid('prog-text').textContent = v === 100 ? 'Selesai' : `${v}%`;
+        if (v >= 100) clearInterval(t);
+      }, 200);
+    });
+
+    // 6. Tabel
+    let students = [
+      { name: 'Andi', cls: 'XII-A', score: 78, status: 'Lulus' },
+      { name: 'Budi', cls: 'XII-B', score: 55, status: 'Remedial' },
+      { name: 'Citra', cls: 'XII-A', score: 92, status: 'Lulus' },
+      { name: 'Dewi', cls: 'XII-C', score: 85, status: 'Lulus' },
+      { name: 'Eko', cls: 'XII-B', score: 61, status: 'Remedial' },
+    ];
+    const renderTable = () => {
+      $('#students').innerHTML = students.map((s) => `
+        <tr><td>${s.name}</td><td>${s.cls}</td><td>${s.score}</td><td class="${s.status === 'Lulus' ? 'st-ok' : 'st-bad'}">${s.status}</td>
+        <td><button class="secondary sm" data-name="${s.name}">Detail</button></td></tr>`).join('');
+    };
+    renderTable();
+    $('#btn-sort').addEventListener('click', () => { students = [...students].sort((a, b) => b.score - a.score); renderTable(); });
+    $('#students').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-name]');
+      if (b) tid('table-result').textContent = `Detail: ${b.dataset.name}`;
+    });
+
+    // 7. Upload
+    $('#file').addEventListener('change', (e) => {
+      const names = [...e.target.files].map((f) => f.name);
+      tid('upload-result').textContent = names.length ? `File terpilih: ${names.join(', ')}` : '';
+    });
+
+    // 9. Drag & drop
+    const basket = $('#basket');
+    const inBasket = [];
+    document.querySelectorAll('.drag-item').forEach((el) =>
+      el.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', el.textContent)));
+    basket.addEventListener('dragover', (e) => { e.preventDefault(); basket.classList.add('over'); });
+    basket.addEventListener('dragleave', () => basket.classList.remove('over'));
+    basket.addEventListener('drop', (e) => {
+      e.preventDefault(); basket.classList.remove('over');
+      const fruit = e.dataTransfer.getData('text/plain');
+      if (fruit && !inBasket.includes(fruit)) inBasket.push(fruit);
+      tid('drag-result').textContent = `Isi keranjang: ${inBasket.join(', ') || '-'}`;
+    });
+
+    // 12. Keyboard
+    $('#keys').addEventListener('keydown', (e) => {
+      const combo = [e.ctrlKey && 'Control', e.shiftKey && 'Shift', e.altKey && 'Alt', e.metaKey && 'Meta']
+        .filter(Boolean).filter((m) => m !== e.key);
+      tid('last-key').textContent = [...combo, e.key].join('+');
+    });
+
+    // 13. Toast
+    let tt;
+    $('#btn-save').addEventListener('click', () => {
+      $('#toast').textContent = 'Data tersimpan';
+      clearTimeout(tt); tt = setTimeout(() => ($('#toast').textContent = ''), 3000);
+    });
+
+    // 14. API
+    $('#btn-fetch').addEventListener('click', async () => {
+      tid('api-count').textContent = 'Memuat...';
+      try {
+        const res = await fetch('/api/products');
+        if (!res.ok) throw new Error(`Server error (${res.status})`);
+        const resData = await res.json();
+        const data = Array.isArray(resData) ? resData : (resData.data || resData.products || []);
+        tid('api-count').textContent = `${data.length} produk`;
+        $('#api-list').innerHTML = data.map((p) => `<li>${Kit.esc(p.name || '')}</li>`).join('');
+      } catch (err) {
+        tid('api-count').textContent = `Gagal memuat: ${err.message}`;
+        $('#api-list').innerHTML = '';
+      }
+    });
+
+    // Nav active link tracking
+    const navLinks = [...document.querySelectorAll('.jurus-nav a')];
+    const sections = [...document.querySelectorAll('.station')];
+    const visible = new Set();
+    const spy = new IntersectionObserver((entries) => {
+      for (const en of entries) en.isIntersecting ? visible.add(en.target) : visible.delete(en.target);
+      const first = sections.find((s) => visible.has(s));
+      if (first) navLinks.forEach((a) => a.classList.toggle('on', a.hash === '#' + first.id));
+    }, { rootMargin: '0px 0px -55% 0px' });
+    sections.forEach((s) => spy.observe(s));
+  </script>
+</body>
+</html>

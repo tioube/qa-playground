@@ -1,0 +1,27 @@
+{
+  "name": "qa-playground",
+  "version": "1.0.0",
+  "description": "QA Playground - Interactive Quality Assurance Training Platform & TokoQA REST API",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/**/*.test.js",
+    "deploy": "wrangler deploy"
+  },
+  "keywords": [
+    "qa",
+    "testing",
+    "hono",
+    "cloudflare-workers",
+    "playground",
+    "rest-api"
+  ],
+  "author": "QA Playground Team",
+  "license": "MIT",
+  "dependencies": {
+    "@hono/node-server": "^1.13.8",
+    "hono": "^4.7.2"
+  }
+}

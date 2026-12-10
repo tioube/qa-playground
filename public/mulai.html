@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Persiapan &amp; Playwright Starter - Playground</title>
+  <meta name="description" content="Panduan setup dan starter kit Playwright modern: TypeScript &amp; Python, konfigurasi standar industri, dan skrip test pertama ke Arena &amp; TokoQA.">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="pg.css">
+  <style>
+    .prep-head { margin-bottom: 28px; max-width: 76ch; }
+    .prep-head h1 { font-size: 32px; margin: 0 0 8px; letter-spacing: -.02em; }
+    .prep-head p { margin: 0; color: var(--ink-2); font-size: 16px; line-height: 1.6; }
+    .prep-meta { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+    .meta-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 550; padding: 4px 10px; border-radius: var(--pill); background: var(--surface-2); color: var(--ink-2); }
+    .meta-chip.accent { background: var(--accent-soft); color: var(--accent-strong); }
+
+    /* Checklist Prasyarat */
+    .checklist-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 14px; }
+    .check-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); cursor: pointer; transition: border-color .16s var(--ease), background .16s var(--ease); }
+    .check-item:hover { border-color: var(--line-strong); background: var(--surface-2); }
+    .check-item input[type="checkbox"] { margin-top: 2px; accent-color: var(--accent); cursor: pointer; width: 16px; height: 16px; flex: none; }
+    .check-item .info { display: grid; gap: 2px; font-size: 13.5px; }
+    .check-item .info strong { color: var(--ink); font-weight: 600; }
+    .check-item .info span { color: var(--muted); font-size: 12px; }
+
+    /* Language Switcher Bar */
+    .lang-switcher { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 32px 0 20px; padding: 12px 16px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); }
+    .lang-switcher .label { font-weight: 600; font-size: 14px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .lang-tabs { display: flex; gap: 6px; }
+    .lang-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: var(--pill); font-size: 13.5px; font-weight: 600; border: 1px solid transparent; background: transparent; color: var(--ink-2); cursor: pointer; transition: all .16s var(--ease); }
+    .lang-btn:hover { background: var(--surface-2); color: var(--ink); }
+    .lang-btn[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-strong); border-color: var(--accent); }
+
+    /* Steps Section */
+    .steps-container { display: grid; gap: 24px; margin-top: 24px; }
+    .step-card { padding: 22px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); display: grid; gap: 14px; }
+    .step-card .step-head { display: flex; align-items: center; gap: 12px; }
+    .step-badge { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font: 600 13px var(--mono); flex: none; }
+    .step-card h3 { font-size: 18px; margin: 0; letter-spacing: -.01em; }
+    .step-card p { margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.6; }
+
+    /* Code Box with Copy Button */
+    .code-box { position: relative; border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+    .code-box-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; background: rgba(0,0,0,0.03); border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .code-box pre { margin: 0; padding: 14px 16px; font-family: var(--mono); font-size: 13px; line-height: 1.6; overflow-x: auto; color: var(--ink); }
+    .btn-copy { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--pill); font-size: 12px; font-weight: 600; background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); cursor: pointer; transition: all .16s var(--ease); }
+    .btn-copy:hover { border-color: var(--line-strong); color: var(--ink); background: var(--surface-2); }
+    .btn-copy.copied { background: var(--ok); color: #fff; border-color: var(--ok); }
+
+    /* Tree Diagram */
+    .tree-box { padding: 16px; border-radius: var(--r); background: var(--surface-2); font-family: var(--mono); font-size: 13px; line-height: 1.6; overflow-x: auto; border: 1px solid var(--line); }
+
+    /* Cheat Sheet Grid */
+    .grid-cheat { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 14px; }
+    .cheat-card { padding: 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); display: grid; gap: 8px; }
+    .cheat-card strong { font-size: 14px; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+    .cheat-card code { font-family: var(--mono); font-size: 12.5px; padding: 6px 10px; background: var(--surface-2); border-radius: var(--r-sm); color: var(--accent-strong); word-break: break-all; }
+    .cheat-card span { font-size: 13px; color: var(--muted); line-height: 1.4; }
+
+    /* Callout Card */
+    .callout { display: flex; gap: 14px; padding: 16px 20px; border-radius: var(--r-lg); background: var(--accent-soft); border: 1px solid rgba(24, 121, 78, 0.2); color: var(--ink); }
+    .callout .ph { font-size: 22px; color: var(--accent-strong); flex: none; margin-top: 2px; }
+    .callout p { margin: 0; font-size: 14px; line-height: 1.6; }
+
+    /* Footer CTAs */
+    .cta-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 36px; padding: 24px; border-radius: var(--r-xl); background: var(--surface); border: 1px solid var(--line); align-items: center; justify-content: space-between; }
+    .cta-row .txt h3 { margin: 0 0 4px; font-size: 18px; }
+    .cta-row .txt p { margin: 0; color: var(--ink-2); font-size: 14px; }
+    .cta-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <nav class="pg-bar" aria-label="Navigasi playground" data-current="mulai"></nav>
+  <script src="pg-nav.js"></script>
+  <script src="app-kit.js"></script>
+  <script src="assets/syntax.js"></script>
+
+  <main class="container">
+    <header class="prep-head">
+      <h1 data-i18n="mulai.h1">Persiapan &amp; Playwright Starter</h1>
+      <p data-i18n-html="mulai.desc">Panduan lengkap menyiapkan lingkungan <em>automation testing</em> Playwright dari nol hingga siap mengeksekusi test pertama ke Arena dan TokoQA. Tersedia untuk jalur <strong>TypeScript (Node.js)</strong> dan <strong>Python (pytest)</strong>.</p>
+      <div class="prep-meta">
+        <span class="meta-chip accent"><i class="ph ph-clock" aria-hidden="true"></i> <span data-i18n="mulai.m1">Estimasi: 10-15 Menit</span></span>
+        <span class="meta-chip"><i class="ph ph-browsers" aria-hidden="true"></i> Chromium, Firefox, WebKit</span>
+        <span class="meta-chip"><i class="ph ph-shield-check" aria-hidden="true"></i> <span data-i18n="mulai.m3">Standar Industri &amp; CI/CD Ready</span></span>
+      </div>
+    </header>
+
+    <!-- 1. Checklist Prasyarat -->
+    <section class="card" aria-labelledby="prereq-title">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px;">
+        <h2 id="prereq-title" style="font-size: 18px; margin: 0;"><i class="ph ph-check-square-offset" aria-hidden="true"></i> <span data-i18n="mulai.pre_t">Checklist Prasyarat Komputer</span></h2>
+        <span class="chip accent" id="prep-progress" data-testid="prep-progress">2 / 4</span>
+      </div>
+      <p style="margin: 0 0 12px; color: var(--ink-2); font-size: 14px;" data-i18n="mulai.pre_p">Centang prasyarat yang sudah terpasang di komputermu:</p>
+      
+      <div class="checklist-grid" id="checklist">
+        <label class="check-item">
+          <input type="checkbox" id="chk-runtime" checked>
+          <div class="info">
+            <strong>Node.js v18+ atau Python 3.9+</strong>
+            <span>Runtime eksekusi script dan package manager (npm / pip).</span>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="chk-editor" checked>
+          <div class="info">
+            <strong>VS Code (Visual Studio Code)</strong>
+            <span>Editor kode yang memiliki ekosistem integrasi test runner resmi.</span>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="chk-ext">
+          <div class="info">
+            <strong>Ekstensi VS Code Playwright</strong>
+            <span>Cari <code>ms-playwright.playwright</code> di Extensions Marketplace.</span>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="chk-git">
+          <div class="info">
+            <strong>Git &amp; Terminal / Shell</strong>
+            <span>Untuk clone repository, version control, dan pipeline CI/CD.</span>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <!-- 2. Language & OS Switcher -->
+    <section class="lang-switcher">
+      <div class="label">
+        <i class="ph ph-code" aria-hidden="true"></i>
+        <span data-i18n="mulai.pick_lang">Pilih Jalur Bahasa Pemrograman:</span>
+      </div>
+      <div class="lang-tabs" role="tablist" aria-label="Pilihan Bahasa Playwright">
+        <button type="button" class="lang-btn" role="tab" data-lang="ts" aria-selected="true">
+          <i class="ph ph-file-ts" aria-hidden="true"></i> TypeScript (Node.js)
+        </button>
+        <button type="button" class="lang-btn" role="tab" data-lang="py" aria-selected="false">
+          <i class="ph ph-file-py" aria-hidden="true"></i> Python (pytest)
+        </button>
+      </div>
+      <div class="lang-tabs" role="group" aria-label="Operating System" id="os-tabs">
+        <button type="button" class="lang-btn" data-os="mac" aria-selected="true">macOS</button>
+        <button type="button" class="lang-btn" data-os="win" aria-selected="false">Windows</button>
+        <button type="button" class="lang-btn" data-os="linux" aria-selected="false">Linux</button>
+      </div>
+    </section>
+
+    <!-- 3. Steps Walkthrough -->
+    <div class="steps-container" id="steps-container">
+      <!-- Konten dinamis sesuai pilihan bahasa -->
+    </div>
+
+    <!-- 4. Project Structure Blueprint -->
+    <section class="card stack" style="margin-top: 24px;" aria-labelledby="struct-title">
+      <h2 id="struct-title" style="font-size: 18px; margin: 0;"><i class="ph ph-folder-notch-open" aria-hidden="true"></i> Blueprint Struktur Folder Project</h2>
+      <p style="margin: 0; color: var(--ink-2); font-size: 14.5px;">Struktur folder yang rapi dan terorganisir memudahkan pemeliharaan script otomatisasi skala besar dengan pola <em>Page Object Model (POM)</em>:</p>
+      
+      <div class="tree-box" id="tree-blueprint">
+        <!-- Render tree sesuai bahasa -->
+      </div>
+    </section>
+
+    <!-- 5. Production-Ready Configuration -->
+    <section class="card stack" style="margin-top: 24px;" aria-labelledby="cfg-title">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <div>
+          <h2 id="cfg-title" style="font-size: 18px; margin: 0 0 4px;"><i class="ph ph-gear-six" aria-hidden="true"></i> File Konfigurasi Siap Pakai</h2>
+          <p style="margin: 0; color: var(--ink-2); font-size: 14px;">Sudah disetel untuk target testing ke <code>http://localhost:3000</code>, screenshot saat gagal, dan trace on retry.</p>
+        </div>
+        <button type="button" class="btn-copy" id="btn-copy-cfg"><i class="ph ph-copy" aria-hidden="true"></i> Salin Konfigurasi</button>
+      </div>
+
+      <div class="code-box">
+        <div class="code-box-head">
+          <span id="cfg-filename">playwright.config.ts</span>
+          <span>Configuration</span>
+        </div>
+        <pre><code id="cfg-code"></code></pre>
+      </div>
+    </section>
+
+    <!-- 6. First Test Scripts -->
+    <section class="card stack" style="margin-top: 24px;" aria-labelledby="first-test-title">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <div>
+          <h2 id="first-test-title" style="font-size: 18px; margin: 0 0 4px;"><i class="ph ph-play-circle" aria-hidden="true"></i> Skrip Test Pertama (Ready-to-Run)</h2>
+          <p style="margin: 0; color: var(--ink-2); font-size: 14px;">Dua test awal yang langsung menguji <strong>Arena Jurus 1 (Tombol)</strong> dan <strong>TokoQA (Customer Login)</strong>.</p>
+        </div>
+        <button type="button" class="btn-copy" id="btn-copy-test"><i class="ph ph-copy" aria-hidden="true"></i> Salin Skrip Test</button>
+      </div>
+
+      <div class="code-box">
+        <div class="code-box-head">
+          <span id="test-filename">tests/example.spec.ts</span>
+          <span>End-to-End Test Spec</span>
+        </div>
+        <pre><code id="test-code"></code></pre>
+      </div>
+    </section>
+
+    <!-- 7. CLI Cheat Sheet -->
+    <section class="card stack" style="margin-top: 24px;" aria-labelledby="cli-title">
+      <h2 id="cli-title" style="font-size: 18px; margin: 0;"><i class="ph ph-terminal" aria-hidden="true"></i> Perintah CLI Penting Playwright</h2>
+      <p style="margin: 0; color: var(--ink-2); font-size: 14.5px;">Simpan kumpulan perintah berikut di terminal untuk mempercepat alur kerja harianmu:</p>
+
+      <div class="grid-cheat" id="cli-cheat">
+        <!-- Render cards sesuai bahasa -->
+      </div>
+    </section>
+
+    <!-- 8. Tips & Callout -->
+    <div class="callout" style="margin-top: 24px;">
+      <i class="ph ph-lightbulb-filament" aria-hidden="true"></i>
+      <div>
+        <strong style="display: block; margin-bottom: 4px;">Tips Pengujian Lokal:</strong>
+        <p>Pastikan server QA Playground sedang berjalan di <code>http://localhost:3000</code> sebelum menjalankan test. Jika kamu menggunakan session testing, gunakan header atau cookies terisolasi agar data belanja tidak bertabrakan dengan tester lain.</p>
+      </div>
+    </div>
+
+    <!-- 9. CTA Bottom -->
+    <div class="cta-row">
+      <div class="txt">
+        <h3>Lingkungan siap? Waktunya latihan!</h3>
+        <p>Uji script pertamamu sekarang di 14 Jurus Arena atau jelajahi alur belanja TokoQA.</p>
+      </div>
+      <div class="cta-actions">
+        <a href="/m/m01" class="btn primary"><i class="ph ph-graduation-cap" aria-hidden="true"></i> <span data-i18n="mulai.to_m01">Lanjut ke Modul 1</span></a>
+        <a href="arena.html" class="btn secondary"><i class="ph ph-cursor-click" aria-hidden="true"></i> Masuk Arena 14 Jurus</a>
+        <a href="login-toko.html" class="btn ghost"><i class="ph ph-storefront" aria-hidden="true"></i> Buka TokoQA</a>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" role="status" id="toast"></div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => document.querySelectorAll(s);
+    const Kit = window.Kit || {
+      esc: (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+      toast: (msg) => {
+        let el = document.getElementById('toast');
+        if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); document.body.append(el); }
+        el.textContent = msg;
+        clearTimeout(window.__tt);
+        window.__tt = setTimeout(() => (el.textContent = ''), 2800);
+      }
+    };
+
+    let activeLang = 'ts';
+
+    // Data Konten per Bahasa
+    const DATA = {
+      ts: {
+        steps: [
+          {
+            num: 1,
+            title: 'Buat Folder & Inisialisasi Project',
+            desc: 'Buka terminal dan buat direktori baru untuk project testing-mu. Playwright menyediakan CLI wizard interaktif untuk membuat boilerplate lengkap.',
+            file: 'Terminal / Bash',
+            code: `mkdir qa-playwright-project
+cd qa-playwright-project
+npm init playwright@latest`
+          },
+          {
+            num: 2,
+            title: 'Pilih Opsi Konfigurasi CLI',
+            desc: 'Jawab pertanyaan wizard yang muncul di terminal:',
+            file: 'Interactive Prompt',
+            code: `✔ Do you want to use TypeScript or JavaScript? · TypeScript
+✔ Where to put your end-to-end tests? · tests
+✔ Add a GitHub Actions workflow? · Yes
+✔ Install Playwright browsers (can be done manually later)? · Yes`
+          },
+          {
+            num: 3,
+            title: 'Install Browser Binaries (Chromium, Firefox, WebKit)',
+            desc: 'Pastikan binary browser yang dibutuhkan Playwright terpasang dengan lengkap beserta dependensi sistemnya.',
+            file: 'Terminal / Bash',
+            code: `npx playwright install --with-deps`
+          }
+        ],
+        tree: `qa-playwright-project/
+├── .github/workflows/
+│   └── playwright.yml         # Otomasi pengujian di GitHub Actions
+├── tests/
+│   ├── arena.spec.ts          # Test interaksi 14 Jurus Arena
+│   └── toko-login.spec.ts     # Test login & alur belanja TokoQA
+├── pages/                     # Page Object Model (POM)
+│   ├── LoginPage.ts
+│   └── ShopPage.ts
+├── test-results/              # Output screenshot & trace saat test gagal
+├── playwright-report/         # Laporan HTML interaktif
+├── package.json
+└── playwright.config.ts       # Pusat konfigurasi baseURL, browser, & reporter`,
+        cfgFile: 'playwright.config.ts',
+        cfg: `import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './tests',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  workers: process.env.CI ? 1 : undefined,
+  reporter: [['html'], ['list']],
+  use: {
+    /* Base URL aplikasi QA Playground lokal */
+    baseURL: 'http://localhost:3000',
+
+    /* Kumpulkan trace saat percobaan ulang pertama setelah gagal */
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
+  },
+
+  /* Konfigurasi proyek browser utama */
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+    },
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] },
+    },
+  ],
+});`,
+        testFile: 'tests/example.spec.ts',
+        test: `import { test, expect } from '@playwright/test';
+
+test.describe('Playwright Starter Suite - QA Playground', () => {
+
+  test('Jurus 1: Interaksi klik tombol di Arena', async ({ page }) => {
+    // Buka halaman arena section #tombol
+    await page.goto('/arena.html#tombol');
+
+    const btn = page.locator('#btn-click');
+    for (let i = 0; i < 3; i++) {
+      await btn.click();
+    }
+
+    // Verifikasi counter bernilai 3
+    await expect(page.getByTestId('click-count')).toHaveText('3');
+  });
+
+  test('TokoQA: Login sebagai Customer Rina', async ({ page }) => {
+    // Buka halaman login toko
+    await page.goto('/login-toko.html');
+
+    // Isi formulir kredensial customer
+    await page.getByLabel('Username').fill('customer');
+    await page.getByLabel('Password').fill('rahasia123');
+    await page.getByRole('button', { name: 'Masuk' }).click();
+
+    // Verifikasi diarahkan ke katalog toko dan sapaan profil muncul
+    await expect(page).toHaveURL(/shop\\.html/);
+    await expect(page.getByTestId('greeting')).toContainText('Rina');
+  });
+
+});`,
+        cheat: [
+          {
+            title: 'Jalankan Semua Test',
+            cmd: 'npx playwright test',
+            desc: 'Mengeksekusi semua test secara headless di terminal.'
+          },
+          {
+            title: 'Jalankan dengan UI Mode',
+            cmd: 'npx playwright test --ui',
+            desc: 'Membuka antarmuka interaktif dengan time-travel debugging.'
+          },
+          {
+            title: 'Mode Browser Kelihatan (Headed)',
+            cmd: 'npx playwright test --headed',
+            desc: 'Menampilkan jendela browser asli saat test berjalan.'
+          },
+          {
+            title: 'Rekam Test Baru (Codegen)',
+            cmd: 'npx playwright codegen http://localhost:3000',
+            desc: 'Merekam klik dan ketikanmu menjadi kode Playwright otomatis.'
+          },
+          {
+            title: 'Buka Laporan HTML',
+            cmd: 'npx playwright show-report',
+            desc: 'Membuka laporan hasil pengujian lengkap di browser.'
+          },
+          {
+            title: 'Inspeksi Rekaman Trace',
+            cmd: 'npx playwright show-trace trace.zip',
+            desc: 'Memeriksa snapshot DOM, network calls, dan timeline kegagalan.'
+          }
+        ]
+      },
+      py: {
+        steps: [
+          {
+            num: 1,
+            title: 'Buat Folder & Virtual Environment',
+            desc: 'Gunakan virtual environment Python (`.venv`) agar dependensi pengujian terisolasi dan tidak mengotori instalasi Python sistem.',
+            file: 'Terminal / Bash',
+            code: `mkdir qa-playwright-python
+cd qa-playwright-python
+python3 -m venv .venv
+source .venv/bin/activate  # Di Windows: .venv\\Scripts\\activate`
+          },
+          {
+            num: 2,
+            title: 'Install Plugin pytest-playwright',
+            desc: 'Install library pengujian Playwright resmi untuk pytest beserta plugin pelaporan HTML:',
+            file: 'Terminal / Bash',
+            code: `pip install pytest-playwright pytest-html`
+          },
+          {
+            num: 3,
+            title: 'Install Browser Binaries Playwright',
+            desc: 'Download binary browser Chromium, Firefox, dan WebKit:',
+            file: 'Terminal / Bash',
+            code: `playwright install --with-deps`
+          }
+        ],
+        tree: `qa-playwright-python/
+├── .venv/                     # Python virtual environment
+├── tests/
+│   ├── test_arena.py          # Test interaksi Arena latihan
+│   └── test_toko.py           # Test alur login TokoQA
+├── pages/                     # Page Object Model kelas Python
+│   ├── login_page.py
+│   └── shop_page.py
+├── pytest.ini                 # Konfigurasi flags & base-url pytest
+├── conftest.py                # Fixtures bersama & hooks browser
+└── requirements.txt           # Daftar library (pytest, pytest-playwright)`,
+        cfgFile: 'pytest.ini',
+        cfg: `[pytest]
+# Konfigurasi dasar eksekusi pytest-playwright
+addopts = --base-url http://localhost:3000 --browser chromium --screenshot only-on-failure --html=report.html --self-contained-html
+testpaths = tests
+python_files = test_*.py
+python_functions = test_*`,
+        testFile: 'tests/test_example.py',
+        test: `from playwright.sync_api import Page, expect
+
+def test_jurus_1_klik_tombol(page: Page):
+    """Jurus 1: Interaksi klik tombol di Arena"""
+    page.goto("/arena.html#tombol")
+
+    btn = page.locator("#btn-click")
+    for _ in range(3):
+        btn.click()
+
+    expect(page.get_by_test_id("click-count")).to_have_text("3")
+
+
+def test_toko_login_customer(page: Page):
+    """TokoQA: Login sebagai Customer Rina"""
+    page.goto("/login-toko.html")
+
+    page.get_by_label("Username").fill("customer")
+    page.get_by_label("Password").fill("rahasia123")
+    page.get_by_role("button", name="Masuk").click()
+
+    expect(page).to_have_url(r".*shop\\.html.*")
+    expect(page.get_by_test_id("greeting")).to_contain_text("Rina")`,
+        cheat: [
+          {
+            title: 'Jalankan Semua Test',
+            cmd: 'pytest',
+            desc: 'Mengeksekusi semua test di folder tests/ secara headless.'
+          },
+          {
+            title: 'Mode Browser Kelihatan (Headed)',
+            cmd: 'pytest --headed',
+            desc: 'Membuka jendela browser saat test sedang berlangsung.'
+          },
+          {
+            title: 'Jalankan Browser Tertentu',
+            cmd: 'pytest --browser firefox',
+            desc: 'Menjalankan skenario pada browser Firefox atau WebKit.'
+          },
+          {
+            title: 'Rekam Test Baru (Codegen)',
+            cmd: 'playwright codegen http://localhost:3000',
+            desc: 'Membuat script Python otomatis dengan merekam klik browser.'
+          },
+          {
+            title: 'Simpan Rekaman Video',
+            cmd: 'pytest --video on',
+            desc: 'Menyimpan video tayangan setiap pengujian yang dijalankan.'
+          },
+          {
+            title: 'Buka Trace Viewer',
+            cmd: 'playwright show-trace trace.zip',
+            desc: 'Menganalisis snapshot dan riwayat eksekusi pengujian.'
+          }
+        ]
+      }
+    };
+
+    function render() {
+      const d = DATA[activeLang];
+
+      // 1. Render Langkah
+      const stepsHtml = d.steps.map((s) => `
+        <article class="step-card">
+          <div class="step-head">
+            <span class="step-badge">${s.num}</span>
+            <h3>${Kit.esc(s.title)}</h3>
+          </div>
+          <p>${Kit.esc(s.desc)}</p>
+          <div class="code-box">
+            <div class="code-box-head">
+              <span>${Kit.esc(s.file)}</span>
+              <button type="button" class="btn-copy" data-copy="${Kit.esc(s.code)}"><i class="ph ph-copy" aria-hidden="true"></i> Salin</button>
+            </div>
+            <pre><code>${window.SyntaxHL ? SyntaxHL.highlight(s.code, 'bash') : Kit.esc(s.code)}</code></pre>
+          </div>
+        </article>
+      `).join('');
+      $('#steps-container').innerHTML = stepsHtml;
+
+      // 2. Render Tree
+      $('#tree-blueprint').innerHTML = window.SyntaxHL ? SyntaxHL.highlight(d.tree, 'bash') : Kit.esc(d.tree);
+
+      // 3. Render Config
+      $('#cfg-filename').textContent = d.cfgFile;
+      $('#cfg-code').innerHTML = window.SyntaxHL ? SyntaxHL.highlight(d.cfg, activeLang === 'py' ? 'ini' : 'ts') : Kit.esc(d.cfg);
+
+      // 4. Render Test
+      $('#test-filename').textContent = d.testFile;
+      $('#test-code').innerHTML = window.SyntaxHL ? SyntaxHL.highlight(d.test, activeLang) : Kit.esc(d.test);
+
+      // 5. Render Cheat Sheet
+      const cheatHtml = d.cheat.map((c) => `
+        <div class="cheat-card">
+          <strong><i class="ph ph-caret-right" aria-hidden="true"></i>${Kit.esc(c.title)}</strong>
+          <code>${window.SyntaxHL ? SyntaxHL.highlight(c.cmd, 'bash') : Kit.esc(c.cmd)}</code>
+          <span>${Kit.esc(c.desc)}</span>
+        </div>
+      `).join('');
+      $('#cli-cheat').innerHTML = cheatHtml;
+
+      // Pasang event listener untuk tombol salin dinamis
+      $$('.btn-copy[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', () => copyText(btn.dataset.copy, btn));
+      });
+    }
+
+    // Fungsi Salin Teks
+    function copyText(text, btnEl) {
+      if (!navigator.clipboard) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.append(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      } else {
+        navigator.clipboard.writeText(text);
+      }
+      Kit.toast('Kode berhasil disalin ke clipboard!');
+      if (btnEl) {
+        const orig = btnEl.innerHTML;
+        btnEl.innerHTML = '<i class="ph ph-check" aria-hidden="true"></i> Tersalin!';
+        btnEl.classList.add('copied');
+        setTimeout(() => {
+          btnEl.innerHTML = orig;
+          btnEl.classList.remove('copied');
+        }, 2000);
+      }
+    }
+
+    // Switcher Bahasa
+    $$('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        $$('.lang-btn').forEach((b) => b.setAttribute('aria-selected', 'false'));
+        btn.setAttribute('aria-selected', 'true');
+        activeLang = btn.dataset.lang;
+        render();
+      });
+    });
+
+    // Salin Config
+    $('#btn-copy-cfg').addEventListener('click', () => {
+      copyText(DATA[activeLang].cfg, $('#btn-copy-cfg'));
+    });
+
+    // Salin Test
+    $('#btn-copy-test').addEventListener('click', () => {
+      copyText(DATA[activeLang].test, $('#btn-copy-test'));
+    });
+
+    // Checklist Persistence + Progress Counter
+    const checkKeys = ['chk-runtime', 'chk-editor', 'chk-ext', 'chk-git'];
+    const syncPrepProgress = () => {
+      const n = checkKeys.filter((k) => document.getElementById(k)?.checked).length;
+      const badge = document.getElementById('prep-progress');
+      if (badge) badge.textContent = `${n} / ${checkKeys.length}`;
+    };
+    checkKeys.forEach((k) => {
+      const el = document.getElementById(k);
+      const saved = localStorage.getItem('playwright_prep_' + k);
+      if (saved !== null) el.checked = saved === '1';
+      el.addEventListener('change', () => {
+        localStorage.setItem('playwright_prep_' + k, el.checked ? '1' : '0');
+        syncPrepProgress();
+      });
+    });
+    syncPrepProgress();
+
+    // Auto-detect OS & adapt Python venv activation command
+    let activeOs = /Win/i.test(navigator.platform) ? 'win' : /Linux/i.test(navigator.platform) ? 'linux' : 'mac';
+    const syncOs = () => {
+      $$('#os-tabs [data-os]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.os === activeOs)));
+      DATA.py.steps[0].code = activeOs === 'win'
+        ? `mkdir qa-playwright-python\ncd qa-playwright-python\npython -m venv .venv\n.venv\\Scripts\\activate`
+        : `mkdir qa-playwright-python\ncd qa-playwright-python\npython3 -m venv .venv\nsource .venv/bin/activate`;
+      render();
+    };
+    $$('#os-tabs [data-os]').forEach((b) => b.addEventListener('click', () => { activeOs = b.dataset.os; syncOs(); }));
+
+    // Render Awal
+    window.PG?.registerI18n({
+      en: {
+        'page.title': 'Setup & Playwright Starter — QA Playground',
+        'mulai.h1': 'Setup & Playwright Starter',
+        'mulai.desc': 'Complete guide to setting up a Playwright <em>test automation</em> environment from scratch until running your first test against Arena and TokoQA. Available for <strong>TypeScript (Node.js)</strong> and <strong>Python (pytest)</strong>.',
+        'mulai.m1': 'Est. time: 10–15 mins',
+        'mulai.m3': 'Industry Standard & CI/CD Ready',
+        'mulai.pre_t': 'Machine Prerequisites Checklist',
+        'mulai.pre_p': 'Check off the prerequisites already installed on your machine:',
+        'mulai.pick_lang': 'Choose Language & OS:',
+        'mulai.to_m01': 'Continue to Module 1',
+      },
+      id: {
+        'page.title': 'Persiapan & Playwright Starter — QA Playground',
+        'mulai.h1': 'Persiapan & Playwright Starter',
+        'mulai.desc': 'Panduan lengkap menyiapkan lingkungan <em>automation testing</em> Playwright dari nol hingga siap mengeksekusi test pertama ke Arena dan TokoQA. Tersedia untuk jalur <strong>TypeScript (Node.js)</strong> dan <strong>Python (pytest)</strong>.',
+        'mulai.m1': 'Estimasi: 10-15 Menit',
+        'mulai.m3': 'Standar Industri & CI/CD Ready',
+        'mulai.pre_t': 'Checklist Prasyarat Komputer',
+        'mulai.pre_p': 'Centang prasyarat yang sudah terpasang di komputermu:',
+        'mulai.pick_lang': 'Pilih Bahasa & OS:',
+        'mulai.to_m01': 'Lanjut ke Modul 1',
+      },
+    });
+    syncOs();
+  </script>
+</body>
+</html>

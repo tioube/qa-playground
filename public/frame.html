@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <title>Formulir Newsletter</title>
+  <link rel="stylesheet" href="pg.css">
+  <style>
+    body { background: var(--surface); }
+    main { padding: 16px 18px; }
+    h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+    h2 .ph { color: var(--accent); }
+    .row { margin-top: 12px; }
+    #out { margin: 12px 0 0; font-weight: 600; min-height: 22px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h2><i class="ph ph-envelope-simple" aria-hidden="true"></i>Daftar newsletter</h2>
+    <p class="muted" style="margin-bottom:12px">Formulir ini berada di dalam iframe.</p>
+    <form id="f" novalidate>
+      <label for="email">Email</label>
+      <input id="email" type="email" placeholder="kamu@contoh.com" autocomplete="off" data-testid="frame-email">
+      <div class="row"><button type="submit" data-testid="frame-submit">Daftar</button></div>
+    </form>
+    <p id="out" role="status" data-testid="frame-result"></p>
+  </main>
+  <script>
+    document.getElementById('f').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = document.getElementById('email').value.trim();
+      document.getElementById('out').textContent = v.includes('@') ? `Terdaftar: ${v}` : 'Email tidak valid';
+    });
+  </script>
+</body>
+</html>

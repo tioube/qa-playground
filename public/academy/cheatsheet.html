@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Cheatsheet — Playwright Academy</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="/academy/academy.css">
+</head>
+<body class="ac-body">
+  <header class="ac-header" id="ac-header" role="banner"></header>
+  <div class="ac-shell">
+    <nav class="ac-sidebar" id="ac-sidebar" aria-label="Module list"></nav>
+    <main class="ac-main" id="ac-main"></main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="/assets/syntax.js"></script>
+  <script src="/academy/curriculum.js"></script>
+  <script src="/academy/academy.js"></script>
+  <script>
+    Academy.init({ type: 'cheatsheet', id: '' });
+
+    function renderCheatsheet() {
+      const lang = Academy.getLang();
+      const codeLang = Academy.getCodeLang();
+      const cs = window.ACADEMY_DATA.cheatsheet;
+      const isId = lang === 'id';
+      const copyLabel = isId ? 'Salin' : 'Copy';
+      document.title = isId ? 'Cheatsheet TS & Python — Playwright Academy' : 'TS & Python Cheatsheet — Playwright Academy';
+
+      const wide = window.innerWidth >= 1080;
+      const jumps = cs.map((s) => `<a class="ac-jump-pill" href="#cs-${s.slug}">${Academy.esc(s[lang])}</a>`).join('');
+      const tables = cs.map((s) => `
+        <section id="cs-${s.slug}" style="scroll-margin-top:82px;margin-bottom:28px;">
+          <h2 style="font-size:18px;margin:0 0 10px;">${Academy.esc(s[lang])}</h2>
+          <div class="table-wrap"><table class="ac-cs-table">
+            <thead><tr>
+              <th style="width:190px;">${isId ? 'Aksi / Tujuan' : 'Task'}</th>
+              ${wide
+                ? `<th>TypeScript</th><th>Python</th>`
+                : `<th>${codeLang === 'ts' ? 'TypeScript' : 'Python'}</th><th style="width:84px;"></th>`}
+            </tr></thead>
+            <tbody>
+              ${s.rows.map((r) => wide
+                ? `<tr>
+                    <td><strong>${Academy.esc(r[lang])}</strong></td>
+                    <td><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><code>${window.SyntaxHL ? SyntaxHL.highlight(r.ts, s.slug === 'setup' ? 'bash' : 'ts') : Academy.esc(r.ts)}</code><button type="button" class="btn secondary ac-copy" data-cs-copy="${Academy.esc(r.ts)}">${copyLabel}</button></div></td>
+                    <td><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><code>${window.SyntaxHL ? SyntaxHL.highlight(r.py, s.slug === 'setup' ? 'bash' : 'py') : Academy.esc(r.py)}</code><button type="button" class="btn secondary ac-copy" data-cs-copy="${Academy.esc(r.py)}">${copyLabel}</button></div></td>
+                  </tr>`
+                : `<tr>
+                    <td><strong>${Academy.esc(r[lang])}</strong></td>
+                    <td><code>${window.SyntaxHL ? SyntaxHL.highlight(r[codeLang], s.slug === 'setup' ? 'bash' : codeLang) : Academy.esc(r[codeLang])}</code></td>
+                    <td style="text-align:right;"><button type="button" class="btn secondary ac-copy" data-cs-copy="${Academy.esc(r[codeLang])}">${copyLabel}</button></td>
+                  </tr>`).join('')}
+            </tbody>
+          </table></div>
+        </section>`).join('');
+
+      document.getElementById('ac-main').innerHTML = `
+        <div style="max-width:1040px;">
+          <div class="ac-crumb">${isId ? 'Lampiran' : 'Appendix'} · ${wide ? 'TypeScript & Python' : (codeLang === 'ts' ? 'TypeScript' : 'Python')}</div>
+          <h1>${isId ? 'Cheatsheet Playwright' : 'Playwright Cheatsheet'}</h1>
+          <p class="muted" style="margin:0 0 18px;">${isId ? '8 bagian referensi cepat perintah dan API Playwright. Di layar lebar, TypeScript dan Python tampil berdampingan.' : '8-section quick reference for everyday Playwright commands and APIs. On wide screens, TypeScript and Python appear side-by-side.'}</p>
+          <nav class="ac-jump-bar" aria-label="Jump to section">${jumps}</nav>
+          ${tables}
+        </div>`;
+
+      document.querySelectorAll('[data-cs-copy]').forEach((btn) => {
+        btn.addEventListener('click', () => Academy.copyText(btn.dataset.csCopy, btn));
+      });
+    }
+
+    renderCheatsheet();
+    document.addEventListener('ac-update', renderCheatsheet);
+    window.addEventListener('resize', renderCheatsheet);
+  </script>
+</body>
+</html>

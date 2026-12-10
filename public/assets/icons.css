@@ -1,0 +1,161 @@
+/* Phosphor Icons (regular) v2.1.2, MIT. Hanya kelas yang dipakai playground dan tutorial.
+   Dibuat ulang lewat skrip vendor setelah menambah ikon baru. */
+@font-face {
+  font-family: "Phosphor";
+  src: url("fonts/Phosphor.woff2") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+.ph {
+  font-family: "Phosphor" !important;
+  speak: never;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+  letter-spacing: 0;
+  display: inline-block;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.ph-alarm::before { content: "\e006"; }
+.ph-apple-logo::before { content: "\e516"; }
+.ph-arrow-clockwise::before { content: "\e036"; }
+.ph-arrow-counter-clockwise::before { content: "\e038"; }
+.ph-arrow-elbow-down-right::before { content: "\e046"; }
+.ph-arrow-left::before { content: "\e058"; }
+.ph-arrow-right::before { content: "\e06c"; }
+.ph-arrow-square-out::before { content: "\e5de"; }
+.ph-arrow-up::before { content: "\e08e"; }
+.ph-arrow-up-right::before { content: "\e092"; }
+.ph-baby::before { content: "\e774"; }
+.ph-backpack::before { content: "\e922"; }
+.ph-barbell::before { content: "\e0b6"; }
+.ph-basket::before { content: "\e964"; }
+.ph-bell-ringing::before { content: "\e5e8"; }
+.ph-bell-simple::before { content: "\e0d0"; }
+.ph-book-open::before { content: "\e0e6"; }
+.ph-books::before { content: "\e758"; }
+.ph-brackets-curly::before { content: "\e860"; }
+.ph-brain::before { content: "\e74e"; }
+.ph-briefcase::before { content: "\e0ee"; }
+.ph-browser::before { content: "\e0f4"; }
+.ph-browsers::before { content: "\e0f6"; }
+.ph-calendar-blank::before { content: "\e10a"; }
+.ph-calendar-check::before { content: "\e712"; }
+.ph-calendar-dots::before { content: "\e7b4"; }
+.ph-calendar-plus::before { content: "\e714"; }
+.ph-caret-down::before { content: "\e136"; }
+.ph-caret-left::before { content: "\e138"; }
+.ph-caret-right::before { content: "\e13a"; }
+.ph-caret-up::before { content: "\e13c"; }
+.ph-chart-bar::before { content: "\e150"; }
+.ph-chat-centered-text::before { content: "\e166"; }
+.ph-check::before { content: "\e182"; }
+.ph-check-circle::before { content: "\e184"; }
+.ph-clock::before { content: "\e19a"; }
+.ph-clock-counter-clockwise::before { content: "\e1a0"; }
+.ph-code::before { content: "\e1bc"; }
+.ph-coins::before { content: "\e78e"; }
+.ph-cookie::before { content: "\e6ca"; }
+.ph-copy::before { content: "\e1ca"; }
+.ph-crosshair::before { content: "\e1d6"; }
+.ph-cursor-click::before { content: "\e7c8"; }
+.ph-desk::before { content: "\ed16"; }
+.ph-door::before { content: "\e61c"; }
+.ph-download-simple::before { content: "\e20c"; }
+.ph-envelope-simple::before { content: "\e218"; }
+.ph-eye::before { content: "\e220"; }
+.ph-eye-slash::before { content: "\e224"; }
+.ph-file-code::before { content: "\e914"; }
+.ph-file-plus::before { content: "\e236"; }
+.ph-file-text::before { content: "\e23a"; }
+.ph-film-slate::before { content: "\e8c2"; }
+.ph-first-aid-kit::before { content: "\e570"; }
+.ph-flask::before { content: "\e79e"; }
+.ph-floppy-disk::before { content: "\e248"; }
+.ph-folder-plus::before { content: "\e258"; }
+.ph-github-logo::before { content: "\e576"; }
+.ph-globe::before { content: "\e288"; }
+.ph-globe-simple::before { content: "\e28e"; }
+.ph-hand-grabbing::before { content: "\e57c"; }
+.ph-hand-pointing::before { content: "\e29a"; }
+.ph-headset::before { content: "\e584"; }
+.ph-heart::before { content: "\e2a8"; }
+.ph-hourglass::before { content: "\e2b2"; }
+.ph-house::before { content: "\e2c2"; }
+.ph-identification-badge::before { content: "\e6f6"; }
+.ph-info::before { content: "\e2ce"; }
+.ph-key::before { content: "\e2d6"; }
+.ph-keyboard::before { content: "\e2d8"; }
+.ph-lamp::before { content: "\e638"; }
+.ph-laptop::before { content: "\e586"; }
+.ph-lifebuoy::before { content: "\e63a"; }
+.ph-lightbulb::before { content: "\e2dc"; }
+.ph-lightning::before { content: "\e2de"; }
+.ph-link-simple::before { content: "\e2e6"; }
+.ph-linkedin-logo::before { content: "\e2ee"; }
+.ph-linux-logo::before { content: "\eb02"; }
+.ph-list::before { content: "\e2f0"; }
+.ph-list-bullets::before { content: "\e2f2"; }
+.ph-list-checks::before { content: "\eadc"; }
+.ph-list-dashes::before { content: "\e2f4"; }
+.ph-list-numbers::before { content: "\e2f6"; }
+.ph-lock-key::before { content: "\e2fe"; }
+.ph-lock-simple::before { content: "\e308"; }
+.ph-magnifying-glass::before { content: "\e30c"; }
+.ph-mask-happy::before { content: "\e9f4"; }
+.ph-minus::before { content: "\e32a"; }
+.ph-monitor::before { content: "\e32e"; }
+.ph-moon::before { content: "\e330"; }
+.ph-mouse-simple::before { content: "\e644"; }
+.ph-note-blank::before { content: "\e34a"; }
+.ph-note-pencil::before { content: "\e34c"; }
+.ph-office-chair::before { content: "\ea46"; }
+.ph-package::before { content: "\e390"; }
+.ph-paper-plane-tilt::before { content: "\e398"; }
+.ph-path::before { content: "\e39c"; }
+.ph-pencil-simple::before { content: "\e3b4"; }
+.ph-play::before { content: "\e3d0"; }
+.ph-plugs-connected::before { content: "\eb5a"; }
+.ph-plus::before { content: "\e3d4"; }
+.ph-prohibit::before { content: "\e3de"; }
+.ph-question::before { content: "\e3e8"; }
+.ph-receipt::before { content: "\e3ec"; }
+.ph-rocket-launch::before { content: "\e3fe"; }
+.ph-scroll::before { content: "\eb7a"; }
+.ph-seal-check::before { content: "\e606"; }
+.ph-shield-check::before { content: "\e40c"; }
+.ph-shopping-cart-simple::before { content: "\e420"; }
+.ph-sign-in::before { content: "\e428"; }
+.ph-sign-out::before { content: "\e42a"; }
+.ph-squares-four::before { content: "\e464"; }
+.ph-stethoscope::before { content: "\e7ea"; }
+.ph-storefront::before { content: "\e470"; }
+.ph-sun::before { content: "\e472"; }
+.ph-table::before { content: "\e476"; }
+.ph-tag::before { content: "\e478"; }
+.ph-terminal-window::before { content: "\eae8"; }
+.ph-textbox::before { content: "\eb0a"; }
+.ph-ticket::before { content: "\e490"; }
+.ph-timer::before { content: "\e492"; }
+.ph-toolbox::before { content: "\eca0"; }
+.ph-tooth::before { content: "\e9cc"; }
+.ph-traffic-signal::before { content: "\e9aa"; }
+.ph-translate::before { content: "\e4a2"; }
+.ph-trash::before { content: "\e4a6"; }
+.ph-tray::before { content: "\e4aa"; }
+.ph-trophy::before { content: "\e67e"; }
+.ph-truck::before { content: "\e4b4"; }
+.ph-upload-simple::before { content: "\e4c0"; }
+.ph-user::before { content: "\e4c2"; }
+.ph-user-minus::before { content: "\e4ce"; }
+.ph-user-plus::before { content: "\e4d0"; }
+.ph-users::before { content: "\e4d6"; }
+.ph-warning::before { content: "\e4e0"; }
+.ph-warning-circle::before { content: "\e4e2"; }
+.ph-windows-logo::before { content: "\e692"; }
+.ph-x::before { content: "\e4f6"; }
+.ph-x-circle::before { content: "\e4f8"; }

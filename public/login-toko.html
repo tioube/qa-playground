@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Login — TokoQA</title>
+  <meta name="description" content="Halaman login TokoQA, aplikasi toko latihan untuk belajar Playwright.">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="pg.css">
+</head>
+<body>
+  <nav class="pg-bar" aria-label="Navigasi playground" data-current="toko"></nav>
+  <script src="pg-nav.js"></script>
+
+  <main class="login">
+    <section class="card raised login-card" aria-labelledby="form-title">
+      <a class="logo" href="login-toko.html"><span class="mark" aria-hidden="true"><i class="ph ph-storefront"></i></span>TokoQA</a>
+      <h1 id="form-title" data-i18n="login.h1">Masuk ke TokoQA</h1>
+      <p class="sub" data-i18n="login.sub">Belum punya akun? Pakai akun latihan di bawah kartu ini.</p>
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" placeholder="contoh: customer" autocomplete="username" autocapitalize="off" spellcheck="false" data-testid="username">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="pw-wrap">
+            <input id="password" name="password" type="password" placeholder="••••••••" autocomplete="current-password" data-testid="password">
+            <button type="button" class="ghost sm pw-toggle" id="pw-toggle" aria-label="Tampilkan kata sandi" aria-pressed="false"><i class="ph ph-eye" aria-hidden="true"></i><span>Lihat</span></button>
+          </div>
+        </div>
+        <p id="error" class="alert" role="alert" data-testid="login-error"></p>
+        <button type="submit" data-testid="login-button">Masuk</button>
+      </form>
+      <p class="form-foot">Customer diarahkan ke toko, admin ke dashboard admin.</p>
+    </section>
+
+    <details class="login-info">
+      <summary><i class="ph ph-info" aria-hidden="true"></i>Akun latihan dan alur aplikasi</summary>
+      <div class="login-info-body">
+        <p class="lede">Customer berbelanja sampai checkout. Admin tidak berbelanja, tapi memproses pesanan semua customer. Setelah login, masing-masing masuk ke halaman yang berbeda.</p>
+        <div class="demo-title"><h2>Akun latihan</h2><span class="muted">Tekan "Pakai" untuk mengisi form</span></div>
+        <ul class="roles">
+          <li>
+            <span class="who"><strong>Customer</strong><span class="cred"><code>customer</code> / <code>rahasia123</code></span></span>
+            <p class="goes"><i class="ph ph-arrow-right" aria-hidden="true"></i> Masuk ke toko: belanja, checkout 3 langkah, batalkan pesanan yang masih Baru, dan tulis ulasan.</p>
+            <button type="button" class="secondary sm" data-fill="customer:rahasia123" data-testid="fill-customer">Pakai</button>
+          </li>
+          <li>
+            <span class="who"><strong>Admin</strong><span class="cred"><code>admin</code> / <code>admin123</code></span></span>
+            <p class="goes"><i class="ph ph-arrow-right" aria-hidden="true"></i> Masuk ke dashboard admin: proses pesanan semua customer, tambah stok, dan atur kupon.</p>
+            <button type="button" class="secondary sm" data-fill="admin:admin123" data-testid="fill-admin">Pakai</button>
+          </li>
+          <li>
+            <span class="who"><strong>Akun terkunci</strong><span class="cred"><code>terkunci</code> / <code>rahasia123</code></span></span>
+            <p class="goes"><i class="ph ph-arrow-right" aria-hidden="true"></i> Selalu ditolak. Dipakai untuk latihan test negatif.</p>
+            <button type="button" class="secondary sm" data-fill="terkunci:rahasia123" data-testid="fill-terkunci">Pakai</button>
+          </li>
+        </ul>
+        <section class="business" aria-labelledby="flow-title">
+          <h3 id="flow-title">Alur belanja</h3>
+          <ol class="flow" aria-label="Langkah customer"><li><span>Katalog</span></li><li><span>Keranjang</span></li><li><span>Alamat</span></li><li><span>Pengiriman</span></li><li><span>Pembayaran</span></li></ol>
+          <h3>Alur status pesanan</h3>
+          <ol class="flow" aria-label="Status pesanan"><li><span>Baru</span></li><li><span>Diproses</span></li><li><span>Dikirim</span></li><li><span>Selesai</span></li></ol>
+          <ul class="rules-list">
+            <li>Customer bisa membatalkan pesanan selama statusnya masih <strong>Baru</strong>. Admin bisa membatalkan saat Baru atau Diproses.</li>
+            <li>Admin hanya bisa memajukan status, tidak bisa mundur. Selesai dan Dibatalkan sudah final.</li>
+            <li>Ongkir Reguler gratis, Express Rp 25.000. COD hanya untuk Reguler.</li>
+            <li>Ulasan hanya bisa ditulis setelah pesanan berstatus Selesai.</li>
+            <li>Stok tidak berkurang saat pesanan dibuat, supaya latihan banyak orang tidak saling menghabiskan stok.</li>
+          </ul>
+          <a class="rules-link" href="spec.html?p=toko#akses"><i class="ph ph-scroll" aria-hidden="true"></i>Lihat peran dan aturan lengkap di API Spec</a>
+        </section>
+        <p class="tech"><i class="ph ph-key" aria-hidden="true"></i><span>Login memberi <strong>token (JWT)</strong> yang disimpan di localStorage <code>tokoqa_token</code> dan dikirim di header <code>Authorization: Bearer</code>. Test API memakai pola yang sama: login sekali, lalu kirim token di setiap request.</span></p>
+      </div>
+    </details>
+  </main>
+
+  <script src="login-kit.js"></script>
+  <script>
+    const form = document.getElementById('login-form');
+    const error = document.getElementById('error');
+    const button = form.querySelector('button[type=submit]');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      error.textContent = '';
+      const username = form.username.value.trim();
+      const password = form.password.value;
+      if (!username || !password) {
+        error.textContent = 'Username dan password wajib diisi';
+        return;
+      }
+      button.disabled = true;
+      button.textContent = 'Memproses...';
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        localStorage.setItem('tokoqa_token', data.token);
+        location.href = data.user.role === 'admin' ? 'admin.html' : 'shop.html';
+      } catch (err) {
+        error.textContent = err.message === 'Failed to fetch' ? 'Server tidak merespons. Periksa koneksimu, lalu coba lagi.' : err.message;
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Masuk';
+      }
+    });
+    window.PG?.registerI18n({
+      en: {
+        'page.title': 'Sign in to TokoQA — QA Playground',
+        'login.h1': 'Sign in to TokoQA',
+        'login.sub': 'No account yet? Use one of the demo accounts below.',
+      },
+      id: {
+        'page.title': 'Masuk ke TokoQA — QA Playground',
+        'login.h1': 'Masuk ke TokoQA',
+        'login.sub': 'Belum punya akun? Pakai akun latihan di bawah kartu ini.',
+      },
+    });
+  </script>
+</body>
+</html>

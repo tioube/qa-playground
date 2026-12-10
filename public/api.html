@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>API Lab - TokoQA</title>
+  <meta name="description" content="Dokumentasi dan konsol REST API untuk TokoQA, lengkap dengan generator kode Playwright dan studi kasus.">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="pg.css">
+  <style>
+    .lab { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px; align-items: start; }
+    @media (max-width: 980px) { .lab { grid-template-columns: 1fr; } }
+    .lab > * { min-width: 0; }
+
+    /* Daftar endpoint: menempel di desktop, dilipat jadi tombol "Pilih endpoint" di layar sempit */
+    .ref { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; padding: 0; }
+    .ref-head { position: sticky; top: 0; background: var(--surface); padding: 14px 16px 12px; border-bottom: 1px solid var(--line); z-index: 1; display: grid; gap: 10px; }
+    .ref-head h2 { margin: 0; }
+    .ref-head .lock-line { margin: -6px 0 0; font-size: 13px; color: var(--muted); }
+    .ref-head .role-seg { display: flex; }
+    .ref-head .role-seg button { flex: 1 1 0; padding: 6px 8px; font-size: 13.5px; }
+    .ref-search { position: relative; }
+    .ref-search .ph { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 16px; pointer-events: none; vertical-align: 0; }
+    .ref-search input { padding-left: 36px; }
+    .ref-toggle { display: none; }
+    .ref-empty { margin: 12px 16px; color: var(--muted); font-size: 14px; }
+    @media (max-width: 980px) {
+      .ref { position: static; max-height: none; }
+      .ref-head { position: static; }
+      .ref-toggle { display: flex; width: 100%; justify-content: flex-start; gap: 10px; min-height: 52px; padding: 10px 14px; background: transparent; color: var(--ink); border: 0; border-radius: var(--r-lg); font-weight: 600; text-align: left; white-space: normal; }
+      .ref-toggle:hover { background: var(--surface-2); color: var(--ink); border-color: transparent; }
+      .ref-toggle .cur { min-width: 0; flex: 1; display: grid; gap: 1px; }
+      .ref-toggle .cur small { font-weight: 400; font-size: 12.5px; color: var(--muted); }
+      .ref-toggle .cur .path { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+      .ref-toggle .caret { flex: none; transition: transform .15s var(--ease); }
+      .ref.open .ref-toggle .caret { transform: rotate(180deg); }
+      .ref:not(.open) .ref-head, .ref:not(.open) #ref { display: none; }
+      .ref.open .ref-toggle { border-bottom: 1px solid var(--line); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+    }
+    #ref .dim-sum { margin: 10px 8px 2px; padding: 8px 8px 8px 12px; }
+    #ref .dim-sum .txt span { font-size: 12.5px; }
+    .group { padding: 6px 8px 8px; }
+    .group + .group, .sec-title { border-top: 1px solid var(--line); }
+    .group-title { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13.5px; font-weight: 600; color: var(--ink); margin: 8px 8px 4px; }
+    .group-title .s-no { width: 22px; height: 22px; font-size: 11px; }
+    .group-title .rc { padding: 1px 7px; font-size: 11.5px; }
+    .sec-title { margin: 0; padding: 12px 16px 2px; font-family: var(--mono); font-size: 11.5px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .handoff { display: flex; gap: 6px; align-items: center; margin: 2px 16px 8px; font-size: 12.5px; font-weight: 600; color: var(--warn); }
+    .ep .also { color: var(--warn); font-weight: 600; }
+    .ep { width: 100%; display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 10px; align-items: start; text-align: left; background: transparent; color: var(--ink); border: 0; border-radius: var(--r); padding: 8px; min-height: 0; font-weight: 400; white-space: normal; }
+    .ep:hover { background: var(--surface-2); color: var(--ink); }
+    .ep[aria-pressed="true"] { background: var(--accent-soft); }
+    .ep .path { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+    .ep .desc { display: block; font-family: var(--font); font-size: 12.5px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+    .ep .lock { font-size: 12px; color: var(--muted); margin-left: 4px; vertical-align: -1px; }
+    .ep .m { margin-top: 1px; }
+
+    /* Konsol: status token, request, dan respons dalam satu kartu */
+    .console-card { padding: 0; overflow: hidden; }
+    .auth-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+    .auth-bar h2 { margin: 0; }
+    .auth-side { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; justify-content: flex-end; }
+    .auth-side .role-seg button { padding: 6px 14px; font-size: 13.5px; }
+    .auth-state { margin: 0; font-size: 12.5px; color: var(--muted); }
+    .auth-state .bad { color: var(--bad); font-weight: 600; }
+    details.token-info { border-bottom: 1px solid var(--line); background: var(--surface-2); }
+    details.token-info > summary { list-style: none; cursor: pointer; display: flex; gap: 8px; align-items: center; padding: 8px 20px; font-size: 13px; font-weight: 600; color: var(--accent-strong); width: fit-content; }
+    details.token-info > summary::-webkit-details-marker { display: none; }
+    details.token-info > summary .ph { vertical-align: 0; }
+    details.token-info p { margin: 0; padding: 0 20px 12px; font-size: 13.5px; color: var(--ink-2); }
+    .op-info { margin: 0; padding: 10px 20px; font-size: 13.5px; color: var(--ink-2); border-bottom: 1px solid var(--line); display: flex; gap: 6px; flex-wrap: wrap; align-items: baseline; }
+    #req-form { padding: 16px 20px; display: grid; gap: 12px; }
+    .req { display: grid; grid-template-columns: 116px minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+    @media (max-width: 560px) { .req { grid-template-columns: 1fr; } }
+    #method, #path { font-family: var(--mono); font-size: 14px; }
+    #req-form .field { margin: 0; }
+    textarea#body { font-family: var(--mono); font-size: 13px; min-height: 96px; }
+    #req-form label.inline { margin: 0; }
+
+    .resp { border-top: 1px solid var(--line); }
+    .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); padding: 0 12px; overflow-x: auto; }
+    .tabs button { flex: none; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); padding: 12px 10px 10px; margin-bottom: -1px; min-height: 0; gap: 6px; }
+    .tabs button:hover { background: none; color: var(--ink); }
+    .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+    .tabs .count { font-size: 11.5px; font-weight: 600; color: var(--muted); background: var(--surface-2); border-radius: 999px; padding: 0 7px; }
+    .resp-body { padding: 14px 20px 18px; }
+    .resp-head { display: flex; gap: 8px 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; min-height: 26px; }
+    pre.out { margin: 0; background: var(--surface-2); border-radius: var(--r); padding: 14px 16px; font-family: var(--mono); font-size: 13px; line-height: 1.6; overflow: auto; max-height: 440px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    pre.out:empty { display: none; }
+    /* Warna JSON di respons */
+    .j-k { color: var(--info); }
+    .j-s { color: var(--accent-strong); }
+    .j-n { color: var(--warn); }
+    .j-l { color: var(--bad); }
+
+    .cases-head { margin: 48px 0 14px; }
+    .cases-head h2 { font-size: 22px; letter-spacing: -.02em; margin-bottom: 4px; }
+    .cases-head p { margin: 0; max-width: 72ch; color: var(--ink-2); }
+    .cases { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+    .case { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 6px 18px; align-items: start; padding: 18px 20px; }
+    .case + .case { border-top: 1px solid var(--line); }
+    .case .num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 600 13px var(--mono); background: var(--accent-soft); color: var(--accent-strong); }
+    .case h3 { font-size: 15.5px; margin-bottom: 2px; }
+    .case p { margin: 0 0 6px; color: var(--ink-2); font-size: 14px; max-width: 72ch; }
+    .case .codes { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+    .case .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    @media (max-width: 720px) { .case { grid-template-columns: 36px minmax(0, 1fr); } .case .actions { grid-column: 2; justify-content: flex-start; margin-top: 6px; } }
+    @media (prefers-reduced-motion: reduce) { .ref-toggle .caret { transition: none; } }
+  </style>
+</head>
+<body>
+  <nav class="pg-bar" aria-label="Navigasi playground" data-current="api"></nav>
+  <script src="pg-nav.js"></script>
+  <script src="assets/syntax.js"></script>
+
+  <main class="container">
+    <header class="page-head">
+      <div>
+        <h1>API Lab</h1>
+        <p data-i18n-html="api.desc">Pilih endpoint, kirim request, lalu salin kode Playwright-nya. Data di sini sinkron dengan aplikasi TokoQA. Kontrak lengkap ada di <a id="spec-link" href="spec.html">API Spec</a>.</p>
+      </div>
+    </header>
+
+    <div class="lab">
+      <aside class="card ref" id="ref-card" aria-label="Daftar endpoint">
+        <button type="button" class="ref-toggle" id="ref-toggle" aria-expanded="false" aria-controls="ref">
+          <span class="m GET" id="ref-cur-m">GET</span>
+          <span class="cur"><span class="path" id="ref-cur-path"></span><small>Ketuk untuk memilih endpoint lain</small></span>
+          <i class="ph ph-caret-down caret" aria-hidden="true"></i>
+        </button>
+        <div class="ref-head">
+          <h2 id="ref-title">Endpoint TokoQA</h2>
+          <p class="lock-line"><i class="ph ph-lock-simple" aria-hidden="true"></i> <span id="lock-note">artinya butuh token dari /api/login</span></p>
+          <div class="ref-search"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><label class="sr-only" for="ep-filter">Cari endpoint</label><input id="ep-filter" type="search" placeholder="Cari: cart, pesanan, atau 409" autocomplete="off" data-testid="ep-filter"></div>
+          <div class="sorot"><span class="sr-only" id="sorot-label">Sorot peran</span><div class="role-seg" role="group" aria-labelledby="sorot-label" id="sorot"></div></div>
+        </div>
+        <div id="ref" data-testid="ref-list"></div>
+      </aside>
+
+      <section class="card console-card" aria-labelledby="console-title">
+        <div class="auth-bar">
+          <h2 id="console-title">Konsol</h2>
+          <div class="auth-side">
+            <p class="auth-state" id="auth-state" role="status" data-testid="auth-state"></p>
+            <div class="role-seg" role="group" aria-label="Token yang dipakai" id="auth-seg" data-testid="auth-seg"></div>
+          </div>
+        </div>
+        <details class="token-info"><summary><i class="ph ph-info" aria-hidden="true"></i>Cara kerja token</summary><p id="auth-note"></p></details>
+        <p class="op-info" id="op-info" hidden><i class="ph ph-file-text" aria-hidden="true"></i><span id="op-summary"></span> <a id="op-spec" href="spec.html">Lihat kontrak lengkap</a></p>
+        <form id="req-form" novalidate>
+          <div class="req">
+            <div><label for="method">Method</label>
+              <select id="method" data-testid="method-select"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select></div>
+            <div><label for="path">Path</label><input id="path" type="text" spellcheck="false" autocomplete="off" data-testid="path-input"></div>
+            <button type="submit" id="send-btn" data-testid="send-btn"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i>Kirim request</button>
+          </div>
+          <div class="field" id="body-field">
+            <label for="body">Body JSON <span class="muted" style="font-weight:400">(untuk POST, PUT, PATCH)</span></label>
+            <textarea id="body" spellcheck="false" placeholder='{"productId": 2, "qty": 1}' data-testid="body-input"></textarea>
+          </div>
+          <label class="inline"><input type="checkbox" id="use-token" checked data-testid="use-token-checkbox"> <span id="use-token-label">Kirim token di header Authorization</span></label>
+        </form>
+
+        <div class="resp">
+          <div class="tabs" role="tablist" aria-label="Hasil">
+            <button type="button" role="tab" aria-selected="true" data-view="resp" id="resp-title" data-testid="tab-resp">Respons</button>
+            <button type="button" role="tab" aria-selected="false" data-view="hdr" data-testid="tab-hdr">Header <span class="count" id="hdr-count" hidden></span></button>
+            <button type="button" role="tab" aria-selected="false" data-view="py" data-testid="tab-py">Kode Python</button>
+            <button type="button" role="tab" aria-selected="false" data-view="ts" data-testid="tab-ts">Kode TypeScript</button>
+          </div>
+          <div class="resp-body">
+            <div class="resp-head" id="resp-head" data-testid="resp-head"></div>
+            <pre class="out" id="out" aria-live="polite" data-testid="response-output"></pre>
+            <div class="row" style="margin-top:12px"><button type="button" class="secondary sm" id="copy-btn" data-testid="copy-btn"><i class="ph ph-copy" aria-hidden="true"></i>Salin</button><span id="copy-msg" class="muted" role="status"></span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section aria-labelledby="cases-title">
+      <div class="cases-head">
+        <h2 id="cases-title">Studi kasus</h2>
+        <p id="cases-desc"></p>
+      </div>
+      <ol class="cases" id="cases" data-testid="cases-list"></ol>
+    </section>
+  </main>
+
+  <script src="alur.js"></script>
+  <script src="api-kode.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    // Data TokoQA
+    const TOKO_CONFIG = {
+      name: 'TokoQA',
+      tokenKey: 'tokoqa_token',
+      login: '/api/login',
+      logout: null,
+      file: 'tokoqa',
+      defaultPath: '/api/products?page=1&limit=3',
+      lockNote: 'artinya butuh token dari /api/login',
+      useLabel: 'Kirim token di header Authorization',
+      search: 'cart, pesanan, atau 409',
+      note: 'Login memakai JWT: token dari /api/login dikirim di header Authorization: Bearer &lt;token&gt;. API Lab memakai token yang sama dengan aplikasi TokoQA (localStorage <code>tokoqa_token</code>), sehingga perubahan via API langsung tersinkron di UI toko.',
+      casesDesc: 'Tujuh situasi pengujian REST API yang sering muncul di lapangan, lengkap dengan skenario validasi, status code, dan Playwright test.',
+      cases: [
+        { n: 1, t: 'CRUD alamat pengiriman', d: 'Buat, baca, ganti, ubah sebagian, lalu hapus satu resource. Cek status dan header Location.', codes: '201, 200, 204, 404', slug: 'studi-kasus-1-crud-alamat-pengiriman', op: 'createAddress' },
+        { n: 2, t: 'Validasi input dan pesan error', d: 'Kirim data yang salah dan pastikan server menolak dengan pesan per field.', codes: '422, 409', slug: 'studi-kasus-2-validasi-input-dan-pesan-error', op: 'createAddress', body: { label: 'Rumah', recipient: 'Rina', phone: '12345', city: 'Bandung', postalCode: '4011' } },
+        { n: 3, t: 'Pagination dan sorting', d: 'Kumpulkan semua halaman tanpa data dobel, cek urutan harga, tolak parameter yang tidak valid.', codes: '200, 400', slug: 'studi-kasus-3-pagination-dan-sorting', op: 'listProducts' },
+        { n: 4, t: 'Autentikasi dan token kedaluwarsa', d: 'Bedakan token tidak ada, token diubah, token kedaluwarsa, dan role yang tidak berhak.', codes: '401, 403, 200', slug: 'studi-kasus-4-autentikasi-dan-token-kedaluwarsa', op: 'adminListOrders' },
+        { n: 5, t: 'Kupon dan rate limit', d: 'Kupon valid, kedaluwarsa, tidak ada, belum memenuhi syarat, sampai kena batas percobaan.', codes: '200, 404, 410, 422, 429', slug: 'studi-kasus-5-kupon-dan-rate-limit', op: 'applyCoupon' },
+        { n: 6, t: 'Alur pesanan end-to-end lewat API', d: 'Rangkai beberapa request: keranjang, kupon, pesanan, lalu ikuti header Location.', codes: '201, 200, 404', slug: 'studi-kasus-6-alur-pesanan-end-to-end-lewat-api', op: 'createOrder' },
+        { n: 7, t: 'Timeout dan waktu respons', d: 'Pastikan request yang terlalu lama gagal dengan jelas, dan respons normal tetap cepat.', codes: 'timeout, < 500 ms', slug: 'studi-kasus-7-timeout-dan-waktu-respons', op: 'slow' },
+      ],
+    };
+
+    const ROLE_LABEL = { publik: 'Publik', customer: 'Customer', admin: 'Admin' };
+    const WITH_BODY = ['POST', 'PUT', 'PATCH'];
+    const narrow = matchMedia('(max-width: 980px)');
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+    const fill = ApiKode.isi;
+    const shortPath = (p) => fill(p).split('?')[0];
+
+    const params = new URLSearchParams(location.search);
+    let endpoints = [];
+    let M = null;
+    let sorot = '';
+    let tampilDim = false;
+
+    async function loadEndpoints() {
+      const res = await fetch(`/spec/${TOKO_CONFIG.file}.json`);
+      const spec = await res.json();
+      M = Alur.model(spec);
+      endpoints = Object.values(M.ops).map((o) => ({
+        id: o.operationId,
+        m: o.method.toUpperCase(),
+        p: o['x-coba']?.path ?? o.path,
+        b: o['x-coba']?.body,
+        d: o.summary,
+        auth: o.security && o.security.length > 0,
+        roles: o['x-roles'] || [],
+      }));
+    }
+
+    const roleLabel = (r) => ROLE_LABEL[r] ?? r;
+    const stepsOf = (id) => M.diLangkah[id]?.map((l) => (l.no !== undefined ? `Langkah ${l.no}` : l.judul)).join(' dan ') || '';
+
+    function renderRef() {
+      const idx = Object.fromEntries(endpoints.map((e, i) => [e.id, i]));
+      const row = (l, id) => {
+        const i = idx[id];
+        const e = endpoints[i];
+        if (!e) return '';
+        const also = M.diLangkah[id]?.filter((x) => x !== l && x.no !== undefined).map((x) => x.no) || [];
+        const search = `${e.m} ${fill(e.p)} ${e.d} ${e.roles.map(roleLabel).join(' ')}`.toLowerCase();
+        return `
+        <button type="button" class="ep" data-i="${i}" data-search="${esc(search)}" aria-pressed="false" aria-label="${e.m} ${esc(fill(e.p))}${e.auth ? ', butuh login' : ''}" aria-describedby="ep-desc-${l.id}-${i}" data-testid="endpoint-item">
+          <span class="m ${e.m}">${e.m}</span>
+          <span><span class="path">${esc(shortPath(e.p))}</span>${e.auth ? '<i class="ph ph-lock-simple lock" aria-hidden="true"></i>' : ''}<span class="desc" id="ep-desc-${l.id}-${i}">${esc(e.d)} · ${e.roles.map(roleLabel).join(', ')}${also.length ? ` · <span class="also">juga di langkah ${also.join(' dan ')}</span>` : ''}</span></span>
+        </button>`;
+      };
+      const group = (l) => `<div class="group" data-step="${l.id}">
+          <p class="group-title">${l.no !== undefined ? `<span class="s-no" aria-hidden="true">${l.no}</span><span class="sr-only">Langkah ${l.no}: </span>` : ''}${esc(l.judul)}${l.peran.map((p) => `<span class="rc tone-${Alur.nada(p)}">${esc(roleLabel(p))}</span>`).join('')}</p>
+          ${l.ops.map((id) => row(l, id)).join('')}
+        </div>${M.serah.filter((x) => x.dari === l.no).map((x) => `<p class="handoff" data-dari="${x.dari}" data-ke="${x.ke}"><i class="ph ph-arrow-elbow-down-right" aria-hidden="true"></i>Serah ke ${esc(roleLabel(x.keJalur))}: ${esc(x.label)}</p>`).join('')}`;
+      $('#ref').innerHTML = `<div class="dim-sum" id="dim-sum" hidden></div>
+        <p class="ref-empty" id="ref-empty" hidden>Tidak ada endpoint yang cocok. Coba kata kunci lain.</p>
+        ${M.urut.map(group).join('')}
+        ${M.kapan.length ? `<p class="sec-title" data-sec="kapan">Kapan saja</p>${M.kapan.map(group).join('')}` : ''}
+        ${M.bantu.length ? `<p class="sec-title" data-sec="bantu">Alat bantu</p>${M.bantu.map(group).join('')}` : ''}`;
+      $('#sorot').innerHTML = ['', ...M.jalur].map((p) => `<button type="button" data-sorot="${p}" aria-pressed="${p === sorot}"><i class="ph ph-check" aria-hidden="true"></i>${p ? esc(roleLabel(p)) : 'Semua'}</button>`).join('');
+      applySorot();
+    }
+
+    function applySorot() {
+      document.querySelectorAll('[data-sorot]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sorot === sorot)));
+      const q = $('#ep-filter').value.trim().toLowerCase();
+      let hits = 0;
+      document.querySelectorAll('#ref .ep').forEach((b) => { b.hidden = !!q && !b.dataset.search.includes(q); hits += !b.hidden; });
+      const dim = M.langkah.filter((l) => !Alur.disorot(l, sorot));
+      const groupEl = (l) => document.querySelector(`#ref [data-step="${l.id}"]`);
+      const hide = (l) => (q ? ![...groupEl(l).querySelectorAll('.ep')].some((b) => !b.hidden) : dim.includes(l) && !tampilDim);
+      document.querySelectorAll('#ref [data-step]').forEach((g) => (g.hidden = hide(M.langkah.find((l) => l.id === g.dataset.step))));
+      document.querySelectorAll('#ref [data-dari]').forEach((h) => (h.hidden = hide(M.byNo[h.dataset.dari]) && hide(M.byNo[h.dataset.ke])));
+      document.querySelectorAll('#ref [data-sec]').forEach((t) => (t.hidden = (t.dataset.sec === 'kapan' ? M.kapan : M.bantu).every(hide)));
+      $('#ref-empty').hidden = !q || hits > 0;
+      const sum = $('#dim-sum');
+      sum.hidden = !!q || !dim.length;
+      if (sum.hidden) return;
+      const who = [...new Set(dim.flatMap((l) => l.jalur))].map((j) => roleLabel(j).toLowerCase()).join(' dan ');
+      sum.innerHTML = `<div class="txt"><strong>${dim.length} langkah ${esc(who)} ${tampilDim ? 'ikut ditampilkan' : 'diringkas'}</strong><span>${dim.map((l) => `${l.no} ${esc(l.judul)}`).join(' · ')}</span></div>
+        <button type="button" class="secondary sm" data-dim-toggle aria-expanded="${tampilDim}">${tampilDim ? 'Ringkas' : 'Tampilkan'}</button>`;
+    }
+    $('#sorot').addEventListener('click', (ev) => { const b = ev.target.closest('[data-sorot]'); if (b) { sorot = b.dataset.sorot; tampilDim = false; applySorot(); } });
+    $('#ep-filter').addEventListener('input', applySorot);
+
+    function setRefOpen(open) {
+      $('#ref-card').classList.toggle('open', open);
+      $('#ref-toggle').setAttribute('aria-expanded', String(open));
+    }
+    $('#ref-toggle').addEventListener('click', () => setRefOpen(!$('#ref-card').classList.contains('open')));
+    function syncRefToggle() {
+      const m = $('#method').value;
+      $('#ref-cur-m').className = `m ${m}`;
+      $('#ref-cur-m').textContent = m;
+      $('#ref-cur-path').textContent = $('#path').value.split('?')[0] || 'Pilih endpoint';
+    }
+
+    function decode(token) { try { return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { return null; } }
+
+    const DEMO_ACCOUNTS = [['customer', 'rahasia123'], ['admin', 'admin123']];
+    const getToken = () => { try { return localStorage.getItem(TOKO_CONFIG.tokenKey); } catch { return null; } };
+    const setToken = (t) => { try { if (t) localStorage.setItem(TOKO_CONFIG.tokenKey, t); else localStorage.removeItem(TOKO_CONFIG.tokenKey); } catch { /* ignore */ } };
+
+    function renderAuth() {
+      const t = getToken();
+      const info = t && decode(t);
+      const expired = info && info.exp * 1000 <= Date.now();
+      const opts = [['', 'Tanpa token'], ...DEMO_ACCOUNTS.map(([u]) => [u, ROLE_LABEL[u] ?? u])];
+      $('#auth-seg').innerHTML = opts.map(([u, label]) => `<button type="button" data-auth="${u}" aria-pressed="${u ? !!info && info.sub === u : !info}" data-testid="auth-btn-${u || 'none'}"><i class="ph ph-check" aria-hidden="true"></i>${esc(label)}</button>`).join('');
+      $('#auth-state').innerHTML = !info ? 'Belum login'
+        : expired ? `<span class="bad">Token ${esc(info.sub)} kedaluwarsa</span>`
+        : `Login sebagai ${esc(info.sub)}, berlaku sampai ${new Date(info.exp * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    $('#auth-seg').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-auth]');
+      if (!b) return;
+      const user = b.dataset.auth;
+      const t = getToken();
+      if (user) {
+        const [, password] = DEMO_ACCOUNTS.find(([u]) => u === user);
+        try {
+          const res = await fetch(TOKO_CONFIG.login, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, password }) });
+          const data = await res.json();
+          if (res.ok) setToken(data.token);
+        } catch { /* ignore */ }
+      } else if (t) {
+        setToken(null);
+      }
+      renderAuth();
+      renderCode();
+    });
+
+    function syncBody() { $('#body-field').hidden = !WITH_BODY.includes($('#method').value); }
+
+    async function initPage(selectOp) {
+      $('#ref-title').textContent = `Endpoint ${TOKO_CONFIG.name}`;
+      $('#lock-note').textContent = TOKO_CONFIG.lockNote;
+      $('#ep-filter').placeholder = `Cari: ${TOKO_CONFIG.search}`;
+      $('#ep-filter').value = '';
+      $('#auth-note').innerHTML = TOKO_CONFIG.note;
+      $('#use-token-label').textContent = TOKO_CONFIG.useLabel;
+      $('#spec-link').href = 'spec.html';
+      try {
+        await loadEndpoints();
+      } catch {
+        $('#ref').innerHTML = '<p class="alert" role="alert" style="margin:12px">Kontrak tidak bisa dimuat. Pastikan server API berjalan.</p>';
+        return;
+      }
+      renderRef();
+      $('#cases-desc').textContent = TOKO_CONFIG.casesDesc;
+      $('#cases').innerHTML = TOKO_CONFIG.cases.map((c) => `
+        <li class="case" data-testid="case-item">
+          <span class="num" aria-hidden="true">${c.n}</span>
+          <div><h3><span class="sr-only">Studi kasus ${c.n}: </span>${c.t}</h3><p>${c.d}</p><span class="codes">${c.codes}</span></div>
+          <div class="actions"><button type="button" class="secondary sm" data-case="${c.n}" data-testid="try-case-${c.n}"><i class="ph ph-play" aria-hidden="true"></i>Coba di konsol</button></div>
+        </li>`).join('');
+      $('#method').value = 'GET';
+      $('#path').value = TOKO_CONFIG.defaultPath;
+      $('#body').value = '';
+      $('#use-token').checked = true;
+      $('#op-info').hidden = true;
+      syncBody();
+      syncRefToggle();
+      lastText = '';
+      lastJson = false;
+      lastHeaders = '';
+      $('#hdr-count').hidden = true;
+      $('#resp-head').innerHTML = '<span class="muted">Belum ada request. Pilih endpoint di daftar, lalu tekan Kirim request.</span>';
+      showView('resp');
+      renderAuth();
+      const i = endpoints.findIndex((e) => e.id === selectOp);
+      if (i >= 0) pick(i);
+    }
+
+    function pick(i, bodyOverride) {
+      const e = endpoints[i];
+      if (!e) return;
+      if (!M.diLangkah[e.id]?.some((l) => Alur.disorot(l, sorot))) { tampilDim = true; applySorot(); }
+      document.querySelectorAll('.ep').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === i)));
+      $('#method').value = e.m;
+      $('#path').value = fill(e.p);
+      const body = bodyOverride ? fill(bodyOverride) : fill(e.b);
+      $('#body').value = body ? JSON.stringify(body, null, 2) : '';
+      $('#use-token').checked = !!e.auth;
+      $('#op-info').hidden = false;
+      $('#op-summary').textContent = `${stepsOf(e.id)} · ${e.d}. Peran: ${e.roles.map(roleLabel).join(', ')}.`;
+      $('#op-spec').href = `spec.html#${e.id}`;
+      history.replaceState(null, '', `?op=${e.id}`);
+      syncBody();
+      syncRefToggle();
+      renderCode();
+      if (narrow.matches) setRefOpen(false);
+      $('#path').focus({ preventScroll: narrow.matches });
+    }
+
+    $('#ref').addEventListener('click', (ev) => {
+      if (ev.target.closest('[data-dim-toggle]')) { tampilDim = !tampilDim; applySorot(); $('[data-dim-toggle]')?.focus(); return; }
+      const b = ev.target.closest('.ep');
+      if (!b) return;
+      pick(Number(b.dataset.i));
+      if (narrow.matches) $('#ref-card').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    $('#cases').addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-case]');
+      if (!b) return;
+      const c = TOKO_CONFIG.cases.find((x) => x.n === Number(b.dataset.case));
+      if (!c) return;
+      pick(endpoints.findIndex((e) => e.id === c.op), c.body);
+      $('#console-title').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    $('#method').addEventListener('change', () => { syncBody(); syncRefToggle(); });
+    $('#path').addEventListener('input', syncRefToggle);
+
+    let view = 'resp';
+    let lastText = '';
+    let lastJson = false;
+    let lastHeaders = '';
+    const hlJson = (s) => esc(s).replace(/(&quot;(?:\\.|[^&\\]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false|null)\b|-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b/g,
+      (m, str, colon, lit) => (str ? (colon ? `<span class="j-k">${str}</span>${colon}` : `<span class="j-s">${str}</span>`) : lit ? `<span class="j-l">${m}</span>` : `<span class="j-n">${m}</span>`));
+
+    $('#req-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const method = $('#method').value;
+      const path = $('#path').value.trim();
+      const head = $('#resp-head');
+      showView('resp');
+      if (!path.startsWith('/api/') && !path.startsWith('/download/')) { head.innerHTML = '<span class="chip bad">Path harus diawali /api/ atau /download/</span>'; return; }
+      const headers = {};
+      let body;
+      if (WITH_BODY.includes(method) && $('#body').value.trim()) {
+        try {
+          body = JSON.stringify(JSON.parse($('#body').value));
+          headers['Content-Type'] = 'application/json';
+        } catch (err) {
+          head.innerHTML = '<span class="chip bad">Body bukan JSON yang valid</span>';
+          lastText = `Periksa format JSON. Detail: ${err.message}`;
+          lastJson = false;
+          showView('resp');
+          return;
+        }
+      }
+      const sendToken = $('#use-token').checked;
+      if (sendToken && getToken()) headers.Authorization = `Bearer ${getToken()}`;
+      $('#send-btn').disabled = true;
+      head.innerHTML = '<span class="muted">Mengirim...</span>';
+      const t0 = performance.now();
+      try {
+        const res = await fetch(path, { method, headers, body });
+        const ms = Math.round(performance.now() - t0);
+        const text = await res.text();
+        let pretty = text;
+        lastJson = false;
+        try { pretty = JSON.stringify(JSON.parse(text), null, 2); lastJson = true; } catch { /* bukan JSON */ }
+        const extra = ['location', 'retry-after'].filter((h) => res.headers.get(h)).map((h) => `<span class="chip">${h}: ${esc(res.headers.get(h))}</span>`).join('');
+        head.innerHTML = `<span class="chip ${res.ok ? 'ok' : 'bad'}">${res.status} ${res.statusText}</span><span class="muted">${ms} ms</span>${extra}`;
+        lastText = pretty || '(tanpa body)';
+        const hdrs = [...res.headers].sort(([a], [b]) => a.localeCompare(b));
+        lastHeaders = hdrs.map(([k, v]) => `${k}: ${v}`).join('\n');
+        $('#hdr-count').textContent = hdrs.length;
+        $('#hdr-count').hidden = !hdrs.length;
+        showView('resp');
+        if (path === TOKO_CONFIG.login && res.ok) {
+          try { setToken(JSON.parse(text).token); } catch { /* ignore */ }
+          renderAuth();
+        }
+      } catch {
+        head.innerHTML = '<span class="chip bad">Gagal terhubung</span>';
+        lastText = 'Server tidak merespons. Pastikan backend server aktif.';
+        lastJson = false;
+        showView('resp');
+      } finally {
+        $('#send-btn').disabled = false;
+      }
+    });
+
+    function codeFor(lang) {
+      return ApiKode.kode({
+        lang,
+        method: $('#method').value,
+        path: $('#path').value,
+        bodyText: WITH_BODY.includes($('#method').value) ? $('#body').value : '',
+        pakaiAuth: $('#use-token').checked,
+        origin: location.origin,
+      });
+    }
+    function renderCode() {
+      if (view === 'py' || view === 'ts') {
+        const src = codeFor(view);
+        $('#out').innerHTML = window.SyntaxHL ? SyntaxHL.highlight(src, view) : esc(src);
+      }
+    }
+    function showView(v) {
+      view = v;
+      document.querySelectorAll('.tabs [data-view]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === v)));
+      $('#resp-head').hidden = v !== 'resp';
+      const out = $('#out');
+      if (v === 'resp') { if (lastJson) out.innerHTML = hlJson(lastText); else out.textContent = lastText; }
+      else if (v === 'hdr') out.textContent = lastHeaders || 'Belum ada respons. Kirim request dulu untuk melihat header-nya.';
+      else {
+        const src = codeFor(v);
+        out.innerHTML = window.SyntaxHL ? SyntaxHL.highlight(src, v) : esc(src);
+      }
+    }
+    document.querySelectorAll('.tabs [data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
+    ['method', 'path', 'body', 'use-token'].forEach((id) => $('#' + id).addEventListener('input', renderCode));
+    $('#copy-btn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText($('#out').textContent);
+        $('#copy-msg').textContent = 'Tersalin';
+      } catch {
+        $('#copy-msg').textContent = 'Gagal menyalin.';
+      }
+      setTimeout(() => ($('#copy-msg').textContent = ''), 1600);
+    });
+
+    window.PG?.registerI18n({
+      en: {
+        'page.title': 'API Lab — QA Playground',
+        'api.desc': 'Pick an endpoint, send a request, and copy the Playwright snippet. Data here stays in sync with TokoQA. Full contract is in <a id="spec-link" href="spec.html">API Spec</a>.',
+      },
+      id: {
+        'page.title': 'API Lab — QA Playground',
+        'api.desc': 'Pilih endpoint, kirim request, lalu salin kode Playwright-nya. Data di sini sinkron dengan aplikasi TokoQA. Kontrak lengkap ada di <a id="spec-link" href="spec.html">API Spec</a>.',
+      },
+    });
+
+    initPage(params.get('op'));
+  </script>
+</body>
+</html>

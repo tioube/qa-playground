@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>QA Playground — playground.tiyurlab.com</title>
+  <meta name="description" content="Interactive QA test automation playground: 14-Challenge Arena and TokoQA e-commerce app with UI, REST API, OpenAPI 3.1 Spec, and API Lab.">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="pg.css">
+  <style>
+    .hub-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px; align-items: end; margin-bottom: 24px; }
+    .hub-head h1 { font-size: 34px; margin: 0; }
+    .hub-head p { grid-column: 1; max-width: 62ch; margin: 0; color: var(--ink-2); font-size: 16px; }
+    .hub-head .status { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
+    @media (max-width: 640px) { .hub-head { grid-template-columns: 1fr; } .hub-head .status { grid-column: 1; grid-row: auto; } .hub-head h1 { font-size: 28px; } }
+
+    .setup-banner { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 18px; margin: 0 0 24px; border-radius: var(--r-lg); background: var(--accent-soft); }
+    .setup-banner > .ph { font-size: 20px; color: var(--accent-strong); vertical-align: 0; flex: none; }
+    .setup-banner p { margin: 0; flex: 1 1 280px; color: var(--ink); }
+    @media (max-width: 640px) { .setup-banner .btn { flex: 1 1 100%; min-height: 44px; } }
+
+    .arena-feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; padding: 28px; align-items: center; }
+    @media (max-width: 900px) { .arena-feature { grid-template-columns: 1fr; } }
+    .arena-feature .top { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+    .arena-feature .mark { width: 44px; height: 44px; border-radius: 14px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 24px; flex: none; }
+    .arena-feature .mark .ph { vertical-align: 0; color: var(--on-accent); }
+    .arena-feature h2 { font-size: 22px; margin: 0; letter-spacing: -.02em; }
+    .arena-feature .top span { color: var(--muted); font-size: 13.5px; }
+    .arena-feature p { color: var(--ink-2); margin: 0 0 18px; max-width: 52ch; }
+    .how { list-style: none; margin: 0; padding: 0; counter-reset: h; display: grid; gap: 12px; border-left: 1px solid var(--line); padding-left: 24px; }
+    @media (max-width: 900px) { .how { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 20px; } }
+    .how li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; align-items: start; color: var(--ink-2); font-size: 14.5px; }
+    .how li::before { counter-increment: h; content: counter(h); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--mono); background: var(--accent-soft); color: var(--accent-strong); }
+    .how strong { color: var(--ink); }
+
+    .section-title { font-size: 18px; margin: 40px 0 4px; }
+    .section-sub { color: var(--ink-2); margin: 0 0 14px; max-width: 70ch; }
+
+    .pairs { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+    .pairs > li { display: grid; grid-template-columns: 44px minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 8px 20px; align-items: center; padding: 20px; }
+    @media (max-width: 960px) { .pairs > li { grid-template-columns: 44px minmax(0, 1fr); } .pairs .learn, .pairs .acts { grid-column: 2; } }
+    .pairs .ico { width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); color: var(--ink-2); display: grid; place-items: center; font-size: 22px; }
+    .pairs h3 { font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pairs .desc { color: var(--ink-2); font-size: 14px; margin: 3px 0 0; }
+    .pairs .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    @media (max-width: 960px) { .pairs .acts { justify-content: flex-start; } }
+    .auth-tag { font-family: var(--mono); font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink-2); }
+    .learn-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+    .learn-chips li { font-size: 12.5px; color: var(--ink-2); padding: 3px 10px; border-radius: var(--pill); background: var(--surface-2); }
+
+    .accounts td, .accounts th { font-size: 14px; }
+    .accounts td:first-child, .accounts th:first-child { padding-left: 14px; }
+    .accounts code { white-space: nowrap; }
+
+    .tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; max-width: 80ch; }
+    .tips li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; color: var(--ink-2); }
+    .tips .ph { color: var(--accent); font-size: 18px; vertical-align: 0; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <nav class="pg-bar" aria-label="Playground navigation" data-current="hub"></nav>
+  <script src="pg-nav.js"></script>
+
+  <main class="container">
+    <header class="hub-head">
+      <h1 data-i18n="pg.h1">Playground</h1>
+      <p data-i18n="pg.sub">Practice apps for test automation, complete with UI and REST API. Start with Arena, then continue to TokoQA.</p>
+      <span class="status" id="status" role="status" data-i18n="status.checking">Checking server…</span>
+    </header>
+
+    <aside class="setup-banner" aria-label="Setup guide">
+      <i class="ph ph-lightning" aria-hidden="true"></i>
+      <p data-i18n="pg.banner">Don't have a Playwright project yet? Prepare it in Setup in ~15 minutes.</p>
+      <a class="btn sm" href="/mulai" data-i18n="pg.banner_btn">Open Setup</a>
+    </aside>
+
+    <article class="card raised arena-feature" aria-labelledby="arena-title">
+      <div>
+        <div class="top">
+          <span class="mark" aria-hidden="true"><i class="ph ph-cursor-click"></i></span>
+          <div><h2 id="arena-title" data-i18n="pg.arena_t">Practice Arena</h2><span data-i18n="pg.arena_sub">Start here — 14 interactive UI challenges</span></div>
+        </div>
+        <p data-i18n="pg.arena_p">14 interaction stations, each with a brief, tasks, practice area, and Playwright solution scripts (TypeScript &amp; Python).</p>
+        <a class="btn" href="arena.html"><span data-i18n="pg.arena_btn">Open Arena</span> <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+      </div>
+      <ol class="how" aria-label="How to use Arena">
+        <li data-i18n-html="pg.how1"><span><strong>Try manually</strong> inside the practice area.</span></li>
+        <li data-i18n-html="pg.how2"><span><strong>Write your test</strong> in your project's <code>tests/</code> folder.</span></li>
+        <li data-i18n-html="pg.how3"><span><strong>Compare</strong> with the built-in Playwright solution afterward.</span></li>
+      </ol>
+    </article>
+
+    <h2 class="section-title" data-i18n="pg.proj_t">Practice Project: UI + API</h2>
+    <p class="section-sub" data-i18n="pg.proj_sub">TokoQA provides both a web storefront/admin UI and a 35-endpoint REST API authenticated via Bearer token (JWT).</p>
+    <ul class="pairs">
+      <li>
+        <span class="ico" aria-hidden="true"><i class="ph ph-storefront"></i></span>
+        <div><h3>TokoQA <span class="auth-tag">Bearer token (JWT)</span></h3><p class="desc" data-i18n="pg.toko_p">Online store: shop through checkout, then process orders as an admin.</p></div>
+        <ul class="learn-chips"><li>end-to-end</li><li>POM</li><li>hybrid API login</li><li>2 roles</li><li>OpenAPI 3.1</li></ul>
+        <div class="acts"><a class="btn sm" href="login-toko.html" data-i18n="pg.btn_app">Open app</a><a class="btn secondary sm" href="api.html?p=toko" data-i18n="pg.btn_api">Try API</a><a class="btn ghost sm" href="spec.html?p=toko">API Spec</a></div>
+      </li>
+    </ul>
+
+    <h2 class="section-title" data-i18n="pg.acc_t">Demo Accounts</h2>
+    <p class="section-sub" data-i18n="pg.acc_p">Practice data is isolated per session; admin sees orders from all customers. Do not enter real personal information.</p>
+    <div class="table-wrap">
+      <table class="accounts" role="table">
+        <thead role="rowgroup"><tr role="row"><th role="columnheader" data-i18n="pg.th_proj">Project</th><th role="columnheader">Username</th><th role="columnheader">Password</th><th role="columnheader" data-i18n="pg.th_after">After login</th></tr></thead>
+        <tbody role="rowgroup">
+          <tr role="row"><td role="cell">TokoQA</td><td role="cell"><code>customer</code></td><td role="cell"><code>rahasia123</code></td><td role="cell" data-i18n="pg.acc_cust">Storefront: shop, checkout, My Orders</td></tr>
+          <tr role="row"><td role="cell">TokoQA</td><td role="cell"><code>admin</code></td><td role="cell"><code>admin123</code></td><td role="cell" data-i18n="pg.acc_adm">Admin dashboard: process orders, restock products, CRUD coupons</td></tr>
+          <tr role="row"><td role="cell">TokoQA</td><td role="cell"><code>terkunci</code></td><td role="cell"><code>rahasia123</code></td><td role="cell" data-i18n="pg.acc_lock">Always rejected with 403 (negative test)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="section-title" data-i18n="pg.tips_t">Before you start</h2>
+    <ul class="tips">
+      <li><i class="ph ph-arrow-clockwise" aria-hidden="true"></i><span data-i18n-html="pg.tip1">Session data can be reset anytime via <code>POST /api/session/reset</code> for clean parallel test runs.</span></li>
+      <li><i class="ph ph-code" aria-hidden="true"></i><span data-i18n-html="pg.tip2">Test APIs without code in <a href="api.html">API Lab</a>, and inspect the OpenAPI 3.1 contract in <a href="spec.html">API Spec</a>.</span></li>
+      <li><i class="ph ph-graduation-cap" aria-hidden="true"></i><span data-i18n-html="pg.tip3">Follow the 17-module guided curriculum in <a id="tip-ac-link" href="/academy/">Playwright Academy</a>.</span></li>
+    </ul>
+  </main>
+
+  <script>
+    window.PG?.registerI18n({
+      en: {
+        'page.title': 'QA Playground — playground.tiyurlab.com',
+        'pg.h1': 'Playground',
+        'pg.sub': 'Practice apps for test automation, complete with UI and REST API. Start with Arena, then continue to TokoQA.',
+        'pg.banner': "Don't have a Playwright project yet? Prepare it in Setup in ~15 minutes.",
+        'pg.banner_btn': 'Open Setup',
+        'pg.arena_t': 'Practice Arena',
+        'pg.arena_sub': 'Start here — 14 interactive UI challenges',
+        'pg.arena_p': '14 interaction stations, each with a brief, tasks, practice area, and Playwright solution scripts (TypeScript & Python).',
+        'pg.arena_btn': 'Open Arena',
+        'pg.how1': '<span><strong>Try manually</strong> inside the practice area.</span>',
+        'pg.how2': "<span><strong>Write your test</strong> in your project's <code>tests/</code> folder.</span>",
+        'pg.how3': '<span><strong>Compare</strong> with the built-in Playwright solution afterward.</span>',
+        'pg.proj_t': 'Practice Project: UI + API',
+        'pg.proj_sub': 'TokoQA provides both a web storefront/admin UI and a 35-endpoint REST API authenticated via Bearer token (JWT).',
+        'pg.toko_p': 'Online store: shop through checkout, then process orders as an admin.',
+        'pg.btn_app': 'Open app',
+        'pg.btn_api': 'Try API',
+        'pg.acc_t': 'Demo Accounts',
+        'pg.acc_p': 'Practice data is isolated per session; admin sees orders from all customers. Do not enter real personal information.',
+        'pg.th_proj': 'Project',
+        'pg.th_after': 'After login',
+        'pg.acc_cust': 'Storefront: shop, checkout, My Orders',
+        'pg.acc_adm': 'Admin dashboard: process orders, restock products, CRUD coupons',
+        'pg.acc_lock': 'Always rejected with 403 (negative test)',
+        'pg.tips_t': 'Before you start',
+        'pg.tip1': 'Session data can be reset anytime via <code>POST /api/session/reset</code> for clean parallel test runs.',
+        'pg.tip2': 'Test APIs without code in <a href="api.html">API Lab</a>, and inspect the OpenAPI 3.1 contract in <a href="spec.html">API Spec</a>.',
+        'pg.tip3': 'Follow the 17-module guided curriculum in <a id="tip-ac-link" href="/academy/">Playwright Academy</a>.',
+      },
+      id: {
+        'page.title': 'QA Playground — playground.tiyurlab.com',
+        'pg.h1': 'Playground',
+        'pg.sub': 'Aplikasi untuk latihan test, lengkap dengan UI dan REST API. Mulai dari Arena, lalu lanjut ke TokoQA.',
+        'pg.banner': 'Belum punya project Playwright? Siapkan dulu di Persiapan, sekitar 15 menit.',
+        'pg.banner_btn': 'Buka Persiapan',
+        'pg.arena_t': 'Arena latihan',
+        'pg.arena_sub': 'Mulai dari sini — 14 jurus interaksi lengkap',
+        'pg.arena_p': '14 jurus interaksi, masing-masing dengan brief, tugas, area latihan, dan Script Playwright (TypeScript & Python).',
+        'pg.arena_btn': 'Buka Arena',
+        'pg.how1': '<span><strong>Coba manual</strong> di area latihan.</span>',
+        'pg.how2': '<span><strong>Tulis test-nya</strong> di folder <code>tests/</code> project-mu.</span>',
+        'pg.how3': '<span><strong>Bandingkan</strong> dengan Script Playwright setelah mencoba.</span>',
+        'pg.proj_t': 'Proyek latihan: UI + API',
+        'pg.proj_sub': 'TokoQA memiliki antarmuka web (UI) dan 35 endpoint REST API dengan autentikasi Bearer token (JWT).',
+        'pg.toko_p': 'Toko online: belanja sampai checkout, lalu admin memproses pesanan.',
+        'pg.btn_app': 'Buka aplikasi',
+        'pg.btn_api': 'Coba API',
+        'pg.acc_t': 'Akun latihan',
+        'pg.acc_p': 'Data latihan disimpan per sesi login; admin melihat pesanan semua customer. Jangan isi data pribadi asli.',
+        'pg.th_proj': 'Proyek',
+        'pg.th_after': 'Setelah login',
+        'pg.acc_cust': 'Toko: belanja, checkout, Pesanan saya',
+        'pg.acc_adm': 'Dashboard admin: proses pesanan, restock produk, CRUD kupon',
+        'pg.acc_lock': 'Selalu ditolak 403 (test negatif)',
+        'pg.tips_t': 'Sebelum mulai',
+        'pg.tip1': 'Data sesi bisa di-reset kapan saja lewat <code>POST /api/session/reset</code> agar test paralel tetap bersih.',
+        'pg.tip2': 'Uji API tanpa kode di <a href="api.html">API Lab</a>, dan cek kontrak OpenAPI 3.1 di <a href="spec.html">API Spec</a>.',
+        'pg.tip3': 'Ikuti kurikulum 17 modul terstruktur di <a id="tip-ac-link" href="/academy/">Playwright Academy</a>.',
+      },
+    });
+
+    if (window.PG?.academy) {
+      const ac = document.getElementById('tip-ac-link');
+      if (ac) ac.href = window.PG.academy + '/';
+    }
+
+    const statusEl = document.getElementById('status');
+    let serverState = 'checking';
+    const renderStatus = () => {
+      statusEl.className = serverState === 'on' ? 'status on' : serverState === 'off' ? 'status off' : 'status';
+      statusEl.textContent = window.PG ? window.PG.t('status.' + serverState) : 'Server active';
+    };
+    fetch('/api/health').then((r) => r.ok ? r.json() : Promise.reject())
+      .then(() => { serverState = 'on'; renderStatus(); })
+      .catch(() => { serverState = 'off'; renderStatus(); });
+    document.addEventListener('pg-lang-change', renderStatus);
+  </script>
+</body>
+</html>

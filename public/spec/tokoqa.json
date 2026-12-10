@@ -1,0 +1,5970 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "TokoQA API",
+    "version": "4.0.0",
+    "description": "Toko online latihan. Customer berbelanja (keranjang, alamat, checkout dengan ongkir, kupon, pesanan, ulasan), admin memproses pesanan semua customer, menambah stok, dan mengelola kupon promo. Data UI dan API sama: keranjang yang diubah lewat API langsung terlihat di toko."
+  },
+  "servers": [
+    {
+      "url": "https://playground.aminhamzah.com",
+      "description": "Server Academy online"
+    }
+  ],
+  "x-panduan": {
+    "auth": {
+      "jenis": "Bearer token (JWT)",
+      "langkah": [
+        "Kirim POST /api/login berisi username dan password.",
+        "Ambil field token dari respons.",
+        "Kirim token di setiap request: header Authorization: Bearer <token>.",
+        "Token berlaku 8 jam. Untuk latihan token kedaluwarsa, kirim field ttl (detik) saat login, misalnya 0 supaya langsung kedaluwarsa (seperti di Modul 13)."
+      ]
+    },
+    "peran": [
+      {
+        "kode": "publik",
+        "nama": "Publik",
+        "ket": "Tanpa login. Boleh melihat produk dan ulasannya."
+      },
+      {
+        "kode": "customer",
+        "nama": "Customer",
+        "ket": "customer / rahasia123. Berbelanja: keranjang, CRUD alamat, checkout, kupon, pesanan, membatalkan pesanan yang masih Baru, dan menulis ulasan produk yang pesanannya sudah Selesai. Ditolak 403 di /api/admin/*."
+      },
+      {
+        "kode": "admin",
+        "nama": "Admin",
+        "ket": "admin / admin123. Memproses pesanan semua customer (Baru, Diproses, Dikirim, Selesai, atau Dibatalkan), menambah stok produk, dan CRUD kupon promo. Ditolak 403 di endpoint belanja dan ulasan."
+      }
+    ],
+    "aturan": [
+      "Keranjang, alamat, pesanan, dan batas percobaan kupon disimpan per token (per login). Kupon buatan admin berlaku untuk seluruh toko. Login ulang berarti sesi baru dengan keranjang kosong. Inilah yang membuat test paralel aman.",
+      "Data latihan hanya disimpan di memori server. Di versi online, keranjang, alamat, pesanan, dan kupon buatan admin dibersihkan setelah 24 jam.",
+      "Akun terkunci / rahasia123 selalu ditolak 403 saat login, untuk latihan test negatif.",
+      "Alur pesanan: Baru → Diproses → Dikirim → Selesai. Admin hanya boleh memajukan status (boleh melompat, tidak boleh mundur). Selesai dan Dibatalkan sudah final.",
+      "Pembatalan: customer hanya saat status Baru, admin saat Baru atau Diproses. Setiap perubahan status tercatat di history.",
+      "Ongkir: Reguler gratis (3 sampai 5 hari kerja), Express Rp 25.000 (1 hari kerja). COD hanya untuk Reguler. total = subtotal - discount + shippingFee.",
+      "Stok tidak berkurang saat pesanan dibuat, supaya latihan banyak orang tidak saling menghabiskan stok. Hasil restock admin kembali ke stok awal setiap jam.",
+      "Semua respons gagal berbentuk { \"error\": \"pesan\" }. Error 401 menambahkan reason (missing, invalid, expired), error 422 menambahkan fields.",
+      "Harga dan total dalam rupiah, bilangan bulat tanpa desimal.",
+      "Waktu memakai ISO 8601 UTC, contohnya 2026-10-03T08:15:00.000Z.",
+      "Method yang tidak didukung di endpoint yang butuh login dibalas 405."
+    ]
+  },
+  "x-alur": {
+    "ringkas": "Customer berbelanja sampai pesanan dibuat, admin memproses pesanan sampai Selesai, lalu customer bisa menulis ulasan. Stok dan kupon promo dikelola admin kapan saja.",
+    "jalur": [
+      "customer",
+      "admin"
+    ],
+    "langkah": [
+      {
+        "no": 1,
+        "judul": "Masuk",
+        "pendek": "Masuk",
+        "peran": [
+          "customer",
+          "admin"
+        ],
+        "ket": "Login memberi JWT. Token dikirim di header Authorization di semua langkah berikutnya.",
+        "butuh": "akun latihan",
+        "lanjut": "2 (customer) atau 7 (admin)",
+        "ops": [
+          "login",
+          "getMe",
+          "logout"
+        ]
+      },
+      {
+        "no": 2,
+        "judul": "Lihat katalog",
+        "pendek": "Katalog",
+        "peran": [
+          "publik"
+        ],
+        "jalur": [
+          "customer"
+        ],
+        "ket": "Cari, filter, urutkan, dan baca detail serta ulasan produk. Tidak perlu login.",
+        "butuh": "tidak ada",
+        "lanjut": "3",
+        "ops": [
+          "listProducts",
+          "getProduct",
+          "listReviews"
+        ]
+      },
+      {
+        "no": 3,
+        "judul": "Isi keranjang",
+        "pendek": "Keranjang",
+        "peran": [
+          "customer"
+        ],
+        "ket": "Tambah, ubah jumlah, hapus, atau kosongkan keranjang. Stok dicek terhadap total qty di keranjang.",
+        "butuh": "login customer",
+        "lanjut": "4",
+        "ops": [
+          "getCart",
+          "addToCart",
+          "updateCartItem",
+          "removeFromCart",
+          "clearCart"
+        ]
+      },
+      {
+        "no": 4,
+        "judul": "Siapkan alamat",
+        "pendek": "Alamat",
+        "peran": [
+          "customer"
+        ],
+        "ket": "Alamat pengiriman untuk checkout. Maksimal 5 alamat, alamat pertama otomatis jadi alamat utama.",
+        "butuh": "login customer",
+        "lanjut": "5",
+        "ops": [
+          "listAddresses",
+          "createAddress",
+          "getAddress",
+          "replaceAddress",
+          "updateAddress",
+          "deleteAddress"
+        ]
+      },
+      {
+        "no": 5,
+        "judul": "Pakai kupon",
+        "pendek": "Kupon",
+        "peran": [
+          "customer"
+        ],
+        "ket": "Opsional. Cek kupon terhadap isi keranjang sebelum checkout. Batas 5 percobaan per menit.",
+        "butuh": "keranjang terisi",
+        "lanjut": "6",
+        "ops": [
+          "listAvailableCoupons",
+          "applyCoupon"
+        ]
+      },
+      {
+        "no": 6,
+        "judul": "Buat dan pantau pesanan",
+        "pendek": "Pesanan",
+        "peran": [
+          "customer"
+        ],
+        "ket": "Keranjang jadi pesanan berstatus Baru. Customer bisa membatalkan selama masih Baru.",
+        "butuh": "keranjang terisi",
+        "lanjut": "7",
+        "ops": [
+          "createOrder",
+          "listOrders",
+          "getOrder",
+          "cancelOrder",
+          "payOrder"
+        ]
+      },
+      {
+        "no": 7,
+        "judul": "Admin memproses pesanan",
+        "pendek": "Proses pesanan",
+        "peran": [
+          "admin"
+        ],
+        "ket": "Lihat pesanan semua customer, majukan status sampai Selesai, atau batalkan saat Baru atau Diproses.",
+        "butuh": "pesanan dari langkah 6",
+        "lanjut": "8 (setelah Selesai)",
+        "ops": [
+          "adminListOrders",
+          "adminGetOrder",
+          "adminUpdateOrder",
+          "adminSummary"
+        ]
+      },
+      {
+        "no": 8,
+        "judul": "Tulis ulasan",
+        "pendek": "Ulasan",
+        "peran": [
+          "customer"
+        ],
+        "ket": "Satu ulasan per produk, hanya untuk produk dari pesanan yang sudah Selesai.",
+        "butuh": "pesanan Selesai",
+        "lanjut": "tidak ada",
+        "ops": [
+          "createReview"
+        ]
+      },
+      {
+        "no": 9,
+        "judul": "Kelola stok",
+        "pendek": "Stok",
+        "peran": [
+          "admin"
+        ],
+        "kapanSaja": true,
+        "ket": "Lihat stok dan penjualan, tambah stok. Tas Laptop dikunci, dan stok kembali ke angka awal setiap jam.",
+        "butuh": "login admin",
+        "lanjut": "tidak ada",
+        "ops": [
+          "adminListProducts",
+          "adminRestock"
+        ]
+      },
+      {
+        "no": 10,
+        "judul": "Kelola kupon promo",
+        "pendek": "Kupon promo",
+        "peran": [
+          "admin"
+        ],
+        "kapanSaja": true,
+        "ket": "Buat, ubah, atau hapus kupon untuk seluruh toko. Kupon baru langsung bisa dipakai di langkah 5.",
+        "butuh": "login admin",
+        "lanjut": "dipakai di langkah 5",
+        "ops": [
+          "adminListCoupons",
+          "adminCreateCoupon",
+          "adminGetCoupon",
+          "adminUpdateCoupon",
+          "adminDeleteCoupon"
+        ]
+      },
+      {
+        "judul": "Utilitas",
+        "peran": [
+          "publik"
+        ],
+        "bantu": true,
+        "ket": "Alat bantu latihan: respons yang sengaja lambat untuk latihan timeout, dan health check.",
+        "butuh": "tidak ada",
+        "lanjut": "tidak ada",
+        "ops": [
+          "slow",
+          "health",
+          "resetSession",
+          "downloadLaporan"
+        ]
+      }
+    ],
+    "serah": [
+      {
+        "dari": 6,
+        "ke": 7,
+        "label": "pesanan \"Baru\""
+      },
+      {
+        "dari": 7,
+        "ke": 8,
+        "label": "pesanan \"Selesai\""
+      }
+    ]
+  },
+  "tags": [
+    {
+      "name": "Autentikasi",
+      "description": "Login dan profil dari token."
+    },
+    {
+      "name": "Produk",
+      "description": "Katalog produk. Terbuka untuk publik."
+    },
+    {
+      "name": "Ulasan",
+      "description": "Ulasan produk. Semua orang boleh membaca, hanya pembeli yang pesanannya Selesai yang boleh menulis."
+    },
+    {
+      "name": "Keranjang",
+      "description": "Keranjang belanja customer."
+    },
+    {
+      "name": "Kupon",
+      "description": "Cek kupon sebelum checkout. Dibatasi 5 percobaan per menit."
+    },
+    {
+      "name": "Pesanan",
+      "description": "Checkout, melihat, dan membatalkan pesanan milik sesi ini."
+    },
+    {
+      "name": "Alamat",
+      "description": "CRUD lengkap alamat pengiriman."
+    },
+    {
+      "name": "Admin",
+      "description": "Pengelolaan pesanan semua customer dan stok produk. Khusus admin."
+    },
+    {
+      "name": "Kupon (admin)",
+      "description": "CRUD kupon promo. Khusus admin. Kupon bawaan sistem hanya bisa dibaca."
+    },
+    {
+      "name": "Utilitas",
+      "description": "Endpoint bantu untuk latihan."
+    }
+  ],
+  "paths": {
+    "/api/login": {
+      "post": {
+        "operationId": "login",
+        "tags": [
+          "Autentikasi"
+        ],
+        "summary": "Login dan dapatkan JWT",
+        "security": [],
+        "x-roles": [
+          "publik"
+        ],
+        "x-rules": [
+          "Pesan 401 sama untuk username yang tidak ada dan password yang salah, supaya tidak membocorkan username mana yang terdaftar."
+        ],
+        "x-coba": {
+          "path": "/api/login",
+          "body": {
+            "username": "customer",
+            "password": "rahasia123"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "username",
+                  "password"
+                ],
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "description": "Username.",
+                    "example": "customer"
+                  },
+                  "password": {
+                    "type": "string",
+                    "description": "Password.",
+                    "example": "rahasia123"
+                  },
+                  "ttl": {
+                    "type": "integer",
+                    "description": "Umur token dalam detik. Default 28800 (8 jam). Untuk latihan token kedaluwarsa.",
+                    "minimum": 0,
+                    "maximum": 28800,
+                    "default": 28800
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "username": "customer",
+                "password": "rahasia123"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                },
+                "example": {
+                  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjdXN0b21lciJ9.xxx",
+                  "expiresIn": 28800,
+                  "user": {
+                    "username": "customer",
+                    "name": "Rina Wulandari",
+                    "role": "customer"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body bukan JSON, username atau password kosong, atau ttl di luar 0 sampai 28800.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Username dan password wajib diisi"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Username atau password salah.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Username atau password salah"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Akun terkunci.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun kamu terkunci. Hubungi admin."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "operationId": "getMe",
+        "tags": [
+          "Autentikasi"
+        ],
+        "summary": "Profil dari token",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer",
+          "admin"
+        ],
+        "x-coba": {
+          "path": "/api/me"
+        },
+        "responses": {
+          "200": {
+            "description": "Isi token yang sedang dipakai.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                },
+                "example": {
+                  "username": "customer",
+                  "name": "Rina Wulandari",
+                  "role": "customer",
+                  "expiresAt": 1790000000
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products": {
+      "get": {
+        "operationId": "listProducts",
+        "tags": [
+          "Produk"
+        ],
+        "summary": "Daftar produk",
+        "description": "Tanpa page dan limit, semua produk dikembalikan dalam satu respons. Begitu salah satunya dikirim, respons berisi info halaman.",
+        "security": [],
+        "x-roles": [
+          "publik"
+        ],
+        "x-rules": [
+          "Menggabungkan semua halaman tidak boleh menghasilkan produk dobel.",
+          "total adalah jumlah semua produk yang cocok, bukan jumlah di halaman ini.",
+          "rating adalah rata-rata ulasan (satu desimal), 0 kalau belum ada ulasan."
+        ],
+        "x-coba": {
+          "path": "/api/products?page=1&limit=3&sort=price_asc"
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Kata kunci.",
+            "schema": {
+              "type": "string",
+              "description": "Cari di nama produk, tidak peka huruf besar-kecil."
+            },
+            "example": "mouse"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "description": "Filter kategori.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Elektronik",
+                "Furnitur",
+                "Aksesoris"
+              ],
+              "description": "Kategori."
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Urutan hasil. Tanpa sort, urutan asli.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "price_asc",
+                "price_desc",
+                "name_asc"
+              ],
+              "description": "Urutan."
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Nomor halaman.",
+            "schema": {
+              "type": "integer",
+              "description": "Halaman.",
+              "minimum": 1,
+              "default": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Ukuran halaman.",
+            "schema": {
+              "type": "integer",
+              "description": "Jumlah per halaman.",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            },
+            "example": 3
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar produk.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductList"
+                },
+                "example": {
+                  "total": 8,
+                  "page": 1,
+                  "limit": 3,
+                  "totalPages": 3,
+                  "data": [
+                    {
+                      "id": 2,
+                      "name": "Mouse Wireless",
+                      "category": "Elektronik",
+                      "price": 185000,
+                      "stock": 30,
+                      "emoji": "🖱️",
+                      "icon": "mouse-simple",
+                      "description": "Mouse nirkabel 2,4 GHz yang ringan dan senyap. Baterai AA tahan sampai 12 bulan, cocok untuk kerja dan kuliah.",
+                      "rating": 4.5,
+                      "reviewCount": 2
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "sort tidak dikenal, atau page / limit di luar batas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "page harus >= 1 dan limit harus 1 sampai 50."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{id}": {
+      "get": {
+        "operationId": "getProduct",
+        "tags": [
+          "Produk"
+        ],
+        "summary": "Detail produk",
+        "security": [],
+        "x-roles": [
+          "publik"
+        ],
+        "x-coba": {
+          "path": "/api/products/2"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID produk.",
+            "schema": {
+              "type": "integer",
+              "description": "ID produk.",
+              "minimum": 1
+            },
+            "example": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Produk ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                },
+                "example": {
+                  "id": 2,
+                  "name": "Mouse Wireless",
+                  "category": "Elektronik",
+                  "price": 185000,
+                  "stock": 30,
+                  "emoji": "🖱️",
+                  "icon": "mouse-simple",
+                  "description": "Mouse nirkabel 2,4 GHz yang ringan dan senyap. Baterai AA tahan sampai 12 bulan, cocok untuk kerja dan kuliah.",
+                  "rating": 4.5,
+                  "reviewCount": 2
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Produk tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Produk tidak ditemukan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{id}/reviews": {
+      "get": {
+        "operationId": "listReviews",
+        "tags": [
+          "Ulasan"
+        ],
+        "summary": "Ulasan produk",
+        "description": "Boleh tanpa login. Kalau mengirim token customer, ulasan milik sesi itu ditandai mine: true.",
+        "security": [],
+        "x-roles": [
+          "publik"
+        ],
+        "x-coba": {
+          "path": "/api/products/2/reviews"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID produk.",
+            "schema": {
+              "type": "integer",
+              "description": "ID produk.",
+              "minimum": 1
+            },
+            "example": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ulasan, terbaru dulu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewList"
+                },
+                "example": {
+                  "total": 1,
+                  "average": 5,
+                  "data": [
+                    {
+                      "id": "RVW-1003",
+                      "productId": 2,
+                      "author": "Andi",
+                      "rating": 5,
+                      "comment": "Ringan dan koneksinya stabil. Sudah dua bulan baterai belum diganti.",
+                      "createdAt": "2026-09-14T08:15:00.000Z",
+                      "mine": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Produk tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Produk tidak ditemukan"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createReview",
+        "tags": [
+          "Ulasan"
+        ],
+        "summary": "Tulis ulasan",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-rules": [
+          "Urutan pengecekan: produk ada (404), body (400), field (422), sudah membeli (403), ulasan dobel (409).",
+          "Satu ulasan per produk per sesi.",
+          "Untuk mencoba alur lengkap: customer checkout, admin mengubah status ke Selesai, lalu customer menulis ulasan."
+        ],
+        "x-coba": {
+          "path": "/api/products/2/reviews",
+          "body": {
+            "rating": 5,
+            "comment": "Ringan dan koneksinya stabil."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID produk.",
+            "schema": {
+              "type": "integer",
+              "description": "ID produk.",
+              "minimum": 1
+            },
+            "example": 2
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "rating",
+                  "comment"
+                ],
+                "properties": {
+                  "rating": {
+                    "type": "integer",
+                    "description": "Rating 1 sampai 5.",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "comment": {
+                    "type": "string",
+                    "description": "Isi ulasan.",
+                    "minLength": 10,
+                    "maxLength": 500
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "rating": 5,
+                "comment": "Ringan dan koneksinya stabil."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ulasan tersimpan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Review"
+                },
+                "example": {
+                  "id": "RVW-1011",
+                  "productId": 2,
+                  "author": "Rina Wulandari",
+                  "rating": 5,
+                  "comment": "Ringan dan koneksinya stabil. Sudah dua bulan baterai belum diganti.",
+                  "createdAt": "2026-09-14T08:15:00.000Z",
+                  "mine": true
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URL daftar ulasan produk.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body bukan objek JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Body harus berupa objek JSON."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Bukan pembeli yang pesanannya sudah Selesai, atau login sebagai admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Ulasan hanya untuk pembeli Mouse Wireless yang pesanannya sudah Selesai."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Produk tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Produk tidak ditemukan"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sudah pernah menulis ulasan untuk produk ini.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Kamu sudah menulis ulasan untuk Mouse Wireless."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "rating atau comment belum valid, atau ada field tidak dikenal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "error": "Data ulasan belum valid.",
+                  "fields": {
+                    "rating": "Rating harus bilangan bulat 1 sampai 5."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cart": {
+      "get": {
+        "operationId": "getCart",
+        "tags": [
+          "Keranjang"
+        ],
+        "summary": "Isi keranjang",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-coba": {
+          "path": "/api/cart"
+        },
+        "responses": {
+          "200": {
+            "description": "Isi keranjang sesi ini.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cart"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "productId": 2,
+                      "name": "Mouse Wireless",
+                      "price": 185000,
+                      "qty": 2,
+                      "subtotal": 370000
+                    }
+                  ],
+                  "totalQty": 2,
+                  "total": 370000
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai admin. Admin tidak bisa berbelanja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun admin tidak bisa berbelanja. Login sebagai customer untuk keranjang, kupon, alamat, dan pesanan."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addToCart",
+        "tags": [
+          "Keranjang"
+        ],
+        "summary": "Tambah produk ke keranjang",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-rules": [
+          "Menambah produk yang sudah ada di keranjang menambah qty-nya, bukan membuat baris baru.",
+          "Stok dicek terhadap total qty di keranjang (yang sudah ada + yang ditambahkan).",
+          "Tas Laptop (id 8) stoknya 0, jadi selalu 409."
+        ],
+        "x-coba": {
+          "path": "/api/cart",
+          "body": {
+            "productId": 2,
+            "qty": 1
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "productId"
+                ],
+                "properties": {
+                  "productId": {
+                    "type": "integer",
+                    "description": "ID produk.",
+                    "minimum": 1
+                  },
+                  "qty": {
+                    "type": "integer",
+                    "description": "Jumlah yang ditambahkan. Default 1.",
+                    "minimum": 1,
+                    "default": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "productId": 2,
+                "qty": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Produk masuk keranjang. Respons berisi keranjang terbaru.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cart"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "productId": 2,
+                      "name": "Mouse Wireless",
+                      "price": 185000,
+                      "qty": 2,
+                      "subtotal": 370000
+                    }
+                  ],
+                  "totalQty": 2,
+                  "total": 370000
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "qty bukan bilangan bulat >= 1.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "qty harus bilangan bulat >= 1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai admin. Admin tidak bisa berbelanja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun admin tidak bisa berbelanja. Login sebagai customer untuk keranjang, kupon, alamat, dan pesanan."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Produk tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Produk tidak ditemukan"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Jumlah di keranjang melebihi stok.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Stok Mouse Wireless tidak cukup"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "clearCart",
+        "tags": [
+          "Keranjang"
+        ],
+        "summary": "Kosongkan keranjang",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-coba": {
+          "path": "/api/cart"
+        },
+        "responses": {
+          "200": {
+            "description": "Keranjang kosong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cart"
+                },
+                "example": {
+                  "items": [],
+                  "totalQty": 0,
+                  "total": 0
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai admin. Admin tidak bisa berbelanja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun admin tidak bisa berbelanja. Login sebagai customer untuk keranjang, kupon, alamat, dan pesanan."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cart/{productId}": {
+      "patch": {
+        "operationId": "updateCartItem",
+        "tags": [
+          "Keranjang"
+        ],
+        "summary": "Ubah jumlah produk di keranjang",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-rules": [
+          "Berbeda dengan POST /api/cart: qty di sini menggantikan jumlah lama, bukan menambah."
+        ],
+        "x-coba": {
+          "path": "/api/cart/2",
+          "body": {
+            "qty": 3
+          }
+        },
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "description": "ID produk di keranjang.",
+            "schema": {
+              "type": "integer",
+              "description": "ID produk.",
+              "minimum": 1
+            },
+            "example": 2
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "qty"
+                ],
+                "properties": {
+                  "qty": {
+                    "type": "integer",
+                    "description": "Jumlah baru (bukan tambahan).",
+                    "minimum": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "qty": 3
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Keranjang terbaru.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cart"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "productId": 2,
+                      "name": "Mouse Wireless",
+                      "price": 185000,
+                      "qty": 2,
+                      "subtotal": 370000
+                    }
+                  ],
+                  "totalQty": 2,
+                  "total": 370000
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "qty bukan bilangan bulat >= 1.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "qty harus bilangan bulat >= 1. Untuk mengeluarkan produk, pakai DELETE."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai admin. Admin tidak bisa berbelanja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun admin tidak bisa berbelanja. Login sebagai customer untuk keranjang, kupon, alamat, dan pesanan."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Produk ini belum ada di keranjang.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Produk ini tidak ada di keranjang"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "qty melebihi stok.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Stok Mouse Wireless tidak cukup. Tersisa 30."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeFromCart",
+        "tags": [
+          "Keranjang"
+        ],
+        "summary": "Hapus satu produk dari keranjang",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-rules": [
+          "Idempoten: menghapus produk yang tidak ada di keranjang tetap 200."
+        ],
+        "x-coba": {
+          "path": "/api/cart/2"
+        },
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "description": "ID produk yang dihapus dari keranjang.",
+            "schema": {
+              "type": "integer",
+              "description": "ID produk.",
+              "minimum": 1
+            },
+            "example": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Keranjang terbaru.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cart"
+                },
+                "example": {
+                  "items": [],
+                  "totalQty": 0,
+                  "total": 0
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai admin. Admin tidak bisa berbelanja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun admin tidak bisa berbelanja. Login sebagai customer untuk keranjang, kupon, alamat, dan pesanan."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coupons/apply": {
+      "post": {
+        "operationId": "applyCoupon",
+        "tags": [
+          "Kupon"
+        ],
+        "summary": "Cek kupon terhadap keranjang",
+        "description": "Hanya menghitung potongan, tidak mengubah keranjang. Kupon yang benar-benar dipakai dikirim saat membuat pesanan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-rules": [
+          "Batas 5 percobaan per menit per sesi. Percobaan yang gagal juga dihitung.",
+          "HEMAT10 = diskon 10%. HEMAT50K = potongan Rp 50.000 dengan minimal belanja Rp 500.000. KADALUARSA selalu 410.",
+          "Kupon buatan admin (lihat Kupon (admin)) juga berlaku di sini."
+        ],
+        "x-coba": {
+          "path": "/api/coupons/apply",
+          "body": {
+            "code": "HEMAT10"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "Kode kupon, tidak peka huruf besar-kecil. Contoh: HEMAT10, HEMAT50K, KADALUARSA."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "code": "HEMAT10"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kupon bisa dipakai.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CouponResult"
+                },
+                "example": {
+                  "code": "HEMAT10",
+                  "type": "percent",
+                  "value": 10,
+                  "label": "Diskon 10%",
+                  "subtotal": 370000,
+                  "discount": 37000,
+                  "totalAfterDiscount": 333000
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Kode kupon kosong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Kode kupon wajib diisi."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai admin. Admin tidak bisa berbelanja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun admin tidak bisa berbelanja. Login sebagai customer untuk keranjang, kupon, alamat, dan pesanan."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kupon tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Kupon \"HEMAT99\" tidak ditemukan. Periksa lagi ejaannya."
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Kupon sudah berakhir.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Kupon \"KADALUARSA\" sudah berakhir dan tidak bisa dipakai lagi."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Subtotal belum memenuhi syarat kupon.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Kupon \"HEMAT50K\" butuh minimal belanja Rp 500.000. Subtotal kamu Rp 370.000."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lebih dari 5 percobaan dalam 60 detik.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Terlalu banyak percobaan kupon. Coba lagi dalam 42 detik."
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Detik yang perlu ditunggu sebelum mencoba lagi.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders": {
+      "get": {
+        "operationId": "listOrders",
+        "tags": [
+          "Pesanan"
+        ],
+        "summary": "Riwayat pesanan sesi ini",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-coba": {
+          "path": "/api/orders"
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Filter status.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Baru",
+                "Diproses",
+                "Dikirim",
+                "Selesai",
+                "Dibatalkan"
+              ],
+              "description": "Status pesanan."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pesanan milik sesi ini, terlama dulu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Daftar pesanan.",
+                  "required": [
+                    "total",
+                    "data"
+                  ],
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "description": "Jumlah seluruh data yang cocok dengan filter (bukan hanya di halaman ini)."
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Order"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "example": {
+                  "total": 1,
+                  "data": [
+                    {
+                      "id": "TQA-1001",
+                      "items": [
+                        {
+                          "productId": 2,
+                          "name": "Mouse Wireless",
+                          "price": 185000,
+                          "qty": 2,
+                          "subtotal": 370000
+                        }
+                      ],
+                      "totalQty": 2,
+                      "subtotal": 370000,
+                      "coupon": "HEMAT10",
+                      "discount": 37000,
+                      "shipping": "express",
+                      "shippingLabel": "Express",
+                      "shippingEta": "1 hari kerja",
+                      "shippingFee": 25000,
+                      "total": 358000,
+                      "name": "Rina Wulandari",
+                      "phone": "081234567890",
+                      "address": "Jl. Asia Afrika 8, Bandung 40115",
+                      "payment": "ewallet",
+                      "status": "Baru",
+                      "username": "customer",
+                      "createdAt": "2026-10-03T08:15:00.000Z",
+                      "updatedAt": "2026-10-03T08:15:00.000Z",
+                      "history": [
+                        {
+                          "status": "Baru",
+                          "at": "2026-10-03T08:15:00.000Z",
+                          "by": "customer"
+                        }
+                      ],
+                      "cancelledBy": null,
+                      "cancelReason": null
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "status tidak dikenal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "status harus salah satu dari: Baru, Diproses, Dikirim, Selesai, Dibatalkan."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai admin. Admin tidak bisa berbelanja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun admin tidak bisa berbelanja. Login sebagai customer untuk keranjang, kupon, alamat, dan pesanan."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createOrder",
+        "tags": [
+          "Pesanan"
+        ],
+        "summary": "Buat pesanan dari keranjang",
+        "description": "Penerima diambil dari alamat tersimpan (addressId), atau diketik langsung (name + address). Kalau addressId dikirim, name dan address diabaikan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-rules": [
+          "Urutan pengecekan: keranjang kosong, body, penerima (addressId atau name + address), pengiriman dan pembayaran, lalu kupon.",
+          "total = subtotal - discount + shippingFee.",
+          "Stok tidak berkurang saat pesanan dibuat (lihat aturan umum)."
+        ],
+        "x-coba": {
+          "path": "/api/orders",
+          "body": {
+            "name": "Rina",
+            "address": "Jl. Asia Afrika 8, Bandung",
+            "shipping": "reguler",
+            "payment": "ewallet",
+            "coupon": "HEMAT10"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "addressId": {
+                    "type": "integer",
+                    "description": "ID alamat tersimpan milik sesi ini (lihat /api/addresses).",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Nama penerima. Wajib kalau tidak memakai addressId.",
+                    "minLength": 1
+                  },
+                  "address": {
+                    "type": "string",
+                    "description": "Alamat lengkap pengiriman. Wajib kalau tidak memakai addressId.",
+                    "minLength": 1
+                  },
+                  "shipping": {
+                    "type": "string",
+                    "enum": [
+                      "reguler",
+                      "express"
+                    ],
+                    "description": "Pengiriman. reguler gratis, express Rp 25.000. Default reguler.",
+                    "default": "reguler"
+                  },
+                  "payment": {
+                    "type": "string",
+                    "enum": [
+                      "transfer",
+                      "ewallet",
+                      "cod"
+                    ],
+                    "description": "Metode pembayaran. Default transfer. COD hanya untuk reguler.",
+                    "default": "transfer"
+                  },
+                  "coupon": {
+                    "type": "string",
+                    "description": "Kode kupon (opsional). Aturannya sama dengan POST /api/coupons/apply, tanpa batas percobaan."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "addressId": 1,
+                "shipping": "express",
+                "payment": "ewallet",
+                "coupon": "HEMAT10"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pesanan dibuat dengan status Baru, dan keranjang dikosongkan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                },
+                "example": {
+                  "id": "TQA-1001",
+                  "items": [
+                    {
+                      "productId": 2,
+                      "name": "Mouse Wireless",
+                      "price": 185000,
+                      "qty": 2,
+                      "subtotal": 370000
+                    }
+                  ],
+                  "totalQty": 2,
+                  "subtotal": 370000,
+                  "coupon": "HEMAT10",
+                  "discount": 37000,
+                  "shipping": "express",
+                  "shippingLabel": "Express",
+                  "shippingEta": "1 hari kerja",
+                  "shippingFee": 25000,
+                  "total": 358000,
+                  "name": "Rina Wulandari",
+                  "phone": "081234567890",
+                  "address": "Jl. Asia Afrika 8, Bandung 40115",
+                  "payment": "ewallet",
+                  "status": "Baru",
+                  "username": "customer",
+                  "createdAt": "2026-10-03T08:15:00.000Z",
+                  "updatedAt": "2026-10-03T08:15:00.000Z",
+                  "history": [
+                    {
+                      "status": "Baru",
+                      "at": "2026-10-03T08:15:00.000Z",
+                      "by": "customer"
+                    }
+                  ],
+                  "cancelledBy": null,
+                  "cancelReason": null
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URL detail pesanan, misalnya /api/orders/TQA-1001.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Keranjang kosong, body bukan objek JSON, atau nama / alamat kosong (tanpa addressId).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Keranjang masih kosong"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai admin. Admin tidak bisa berbelanja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun admin tidak bisa berbelanja. Login sebagai customer untuk keranjang, kupon, alamat, dan pesanan."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kupon tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Kupon \"HEMAT99\" tidak ditemukan. Periksa lagi ejaannya."
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Kupon sudah berakhir.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Kupon \"KADALUARSA\" sudah berakhir dan tidak bisa dipakai lagi."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "addressId, shipping, atau payment belum valid (bentuk ValidationError dengan fields), atau subtotal belum memenuhi syarat kupon (bentuk Error).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                },
+                "example": {
+                  "error": "Data pesanan belum valid.",
+                  "fields": {
+                    "payment": "COD hanya tersedia untuk pengiriman Reguler."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{id}": {
+      "get": {
+        "operationId": "getOrder",
+        "tags": [
+          "Pesanan"
+        ],
+        "summary": "Detail pesanan",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-rules": [
+          "Pesanan milik sesi lain dibalas 404 (bukan 403), supaya keberadaan data orang lain tidak bocor."
+        ],
+        "x-coba": {
+          "path": "/api/orders/TQA-1001"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pesanan.",
+            "schema": {
+              "type": "string",
+              "description": "ID pesanan, format TQA-xxxx.",
+              "pattern": "^TQA-\\d+$"
+            },
+            "example": "TQA-1001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pesanan ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                },
+                "example": {
+                  "id": "TQA-1001",
+                  "items": [
+                    {
+                      "productId": 2,
+                      "name": "Mouse Wireless",
+                      "price": 185000,
+                      "qty": 2,
+                      "subtotal": 370000
+                    }
+                  ],
+                  "totalQty": 2,
+                  "subtotal": 370000,
+                  "coupon": "HEMAT10",
+                  "discount": 37000,
+                  "shipping": "express",
+                  "shippingLabel": "Express",
+                  "shippingEta": "1 hari kerja",
+                  "shippingFee": 25000,
+                  "total": 358000,
+                  "name": "Rina Wulandari",
+                  "phone": "081234567890",
+                  "address": "Jl. Asia Afrika 8, Bandung 40115",
+                  "payment": "ewallet",
+                  "status": "Baru",
+                  "username": "customer",
+                  "createdAt": "2026-10-03T08:15:00.000Z",
+                  "updatedAt": "2026-10-03T08:15:00.000Z",
+                  "history": [
+                    {
+                      "status": "Baru",
+                      "at": "2026-10-03T08:15:00.000Z",
+                      "by": "customer"
+                    }
+                  ],
+                  "cancelledBy": null,
+                  "cancelReason": null
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai admin. Admin tidak bisa berbelanja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun admin tidak bisa berbelanja. Login sebagai customer untuk keranjang, kupon, alamat, dan pesanan."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pesanan tidak ada, atau milik sesi lain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Pesanan tidak ditemukan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{id}/cancel": {
+      "post": {
+        "operationId": "cancelOrder",
+        "tags": [
+          "Pesanan"
+        ],
+        "summary": "Batalkan pesanan",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-rules": [
+          "Customer hanya boleh membatalkan pesanan berstatus Baru. Setelah admin memproses, hanya admin yang bisa membatalkan.",
+          "Tanpa reason, cancelReason berisi \"Dibatalkan oleh customer\"."
+        ],
+        "x-coba": {
+          "path": "/api/orders/TQA-1001/cancel",
+          "body": {
+            "reason": "Salah pilih alamat"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pesanan.",
+            "schema": {
+              "type": "string",
+              "description": "ID pesanan, format TQA-xxxx.",
+              "pattern": "^TQA-\\d+$"
+            },
+            "example": "TQA-1001"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "description": "Alasan pembatalan (opsional).",
+                    "maxLength": 200
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "reason": "Salah pilih alamat"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pesanan dibatalkan. Status menjadi Dibatalkan dan tercatat di history.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                },
+                "example": {
+                  "id": "TQA-1001",
+                  "items": [
+                    {
+                      "productId": 2,
+                      "name": "Mouse Wireless",
+                      "price": 185000,
+                      "qty": 2,
+                      "subtotal": 370000
+                    }
+                  ],
+                  "totalQty": 2,
+                  "subtotal": 370000,
+                  "coupon": "HEMAT10",
+                  "discount": 37000,
+                  "shipping": "express",
+                  "shippingLabel": "Express",
+                  "shippingEta": "1 hari kerja",
+                  "shippingFee": 25000,
+                  "total": 358000,
+                  "name": "Rina Wulandari",
+                  "phone": "081234567890",
+                  "address": "Jl. Asia Afrika 8, Bandung 40115",
+                  "payment": "ewallet",
+                  "status": "Dibatalkan",
+                  "username": "customer",
+                  "createdAt": "2026-10-03T08:15:00.000Z",
+                  "updatedAt": "2026-10-03T08:20:00.000Z",
+                  "history": [
+                    {
+                      "status": "Baru",
+                      "at": "2026-10-03T08:15:00.000Z",
+                      "by": "customer"
+                    },
+                    {
+                      "status": "Dibatalkan",
+                      "at": "2026-10-03T08:20:00.000Z",
+                      "by": "customer"
+                    }
+                  ],
+                  "cancelledBy": "customer",
+                  "cancelReason": "Salah pilih alamat"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body bukan objek JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Body harus berupa objek JSON."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai admin. Admin tidak bisa berbelanja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun admin tidak bisa berbelanja. Login sebagai customer untuk keranjang, kupon, alamat, dan pesanan."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pesanan tidak ada, atau milik sesi lain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Pesanan tidak ditemukan"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Status sudah bukan Baru.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Pesanan TQA-1001 sudah diproses. Customer hanya bisa membatalkan pesanan yang masih Baru."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Alasan terlalu panjang.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "error": "Data pembatalan belum valid.",
+                  "fields": {
+                    "reason": "Alasan maksimal 200 karakter."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/addresses": {
+      "get": {
+        "operationId": "listAddresses",
+        "tags": [
+          "Alamat"
+        ],
+        "summary": "Daftar alamat",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-coba": {
+          "path": "/api/addresses"
+        },
+        "responses": {
+          "200": {
+            "description": "Alamat milik sesi ini.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Daftar alamat.",
+                  "required": [
+                    "total",
+                    "data"
+                  ],
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "description": "Jumlah seluruh data yang cocok dengan filter (bukan hanya di halaman ini)."
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Address"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "example": {
+                  "total": 1,
+                  "data": [
+                    {
+                      "id": 1,
+                      "label": "Rumah",
+                      "recipient": "Rina Wulandari",
+                      "phone": "081234567890",
+                      "street": "Jl. Asia Afrika 8",
+                      "city": "Bandung",
+                      "postalCode": "40115",
+                      "isDefault": true,
+                      "createdAt": "2026-10-03T08:15:00.000Z",
+                      "updatedAt": "2026-10-03T08:15:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai admin. Admin tidak bisa berbelanja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun admin tidak bisa berbelanja. Login sebagai customer untuk keranjang, kupon, alamat, dan pesanan."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAddress",
+        "tags": [
+          "Alamat"
+        ],
+        "summary": "Tambah alamat",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-rules": [
+          "Alamat pertama otomatis menjadi alamat utama.",
+          "Field yang tidak dikenal ditolak 422.",
+          "Maksimal 5 alamat per sesi."
+        ],
+        "x-coba": {
+          "path": "/api/addresses",
+          "body": {
+            "label": "Rumah",
+            "recipient": "Rina Wulandari",
+            "phone": "081234567890",
+            "street": "Jl. Asia Afrika 8",
+            "city": "Bandung",
+            "postalCode": "40115"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "label",
+                  "recipient",
+                  "phone",
+                  "city",
+                  "postalCode"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "Nama alamat, misalnya Rumah atau Kantor.",
+                    "minLength": 1,
+                    "maxLength": 30
+                  },
+                  "recipient": {
+                    "type": "string",
+                    "description": "Nama penerima.",
+                    "minLength": 2,
+                    "maxLength": 60
+                  },
+                  "phone": {
+                    "type": "string",
+                    "description": "Nomor HP, diawali 08, 10 sampai 13 digit.",
+                    "pattern": "^08\\d{8,11}$"
+                  },
+                  "street": {
+                    "type": "string",
+                    "description": "Alamat jalan, misalnya \"Jl. Asia Afrika No. 8\". Opsional di API, wajib di form checkout.",
+                    "minLength": 5,
+                    "maxLength": 120
+                  },
+                  "city": {
+                    "type": "string",
+                    "description": "Kota.",
+                    "minLength": 2
+                  },
+                  "postalCode": {
+                    "type": "string",
+                    "description": "Kode pos 5 digit.",
+                    "pattern": "^\\d{5}$"
+                  },
+                  "isDefault": {
+                    "type": "boolean",
+                    "description": "Jadikan alamat utama. Hanya satu alamat yang bisa menjadi utama."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "label": "Rumah",
+                "recipient": "Rina Wulandari",
+                "phone": "081234567890",
+                "street": "Jl. Asia Afrika 8",
+                "city": "Bandung",
+                "postalCode": "40115"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Alamat dibuat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Address"
+                },
+                "example": {
+                  "id": 1,
+                  "label": "Rumah",
+                  "recipient": "Rina Wulandari",
+                  "phone": "081234567890",
+                  "street": "Jl. Asia Afrika 8",
+                  "city": "Bandung",
+                  "postalCode": "40115",
+                  "isDefault": true,
+                  "createdAt": "2026-10-03T08:15:00.000Z",
+                  "updatedAt": "2026-10-03T08:15:00.000Z"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URL alamat baru, misalnya /api/addresses/1.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body bukan objek JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Body harus berupa objek JSON."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai admin. Admin tidak bisa berbelanja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun admin tidak bisa berbelanja. Login sebagai customer untuk keranjang, kupon, alamat, dan pesanan."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sudah ada 5 alamat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Maksimal 5 alamat per akun. Hapus salah satu alamat dulu."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ada field yang belum valid. Pesan per field ada di fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "error": "Data alamat belum valid. Perbaiki field yang disebutkan.",
+                  "fields": {
+                    "phone": "Nomor HP harus diawali 08 dan berisi 10 sampai 13 digit angka.",
+                    "postalCode": "Kode pos harus 5 digit angka."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/addresses/{id}": {
+      "get": {
+        "operationId": "getAddress",
+        "tags": [
+          "Alamat"
+        ],
+        "summary": "Detail alamat",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-coba": {
+          "path": "/api/addresses/1"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID alamat.",
+            "schema": {
+              "type": "integer",
+              "description": "ID alamat.",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Alamat ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Address"
+                },
+                "example": {
+                  "id": 1,
+                  "label": "Rumah",
+                  "recipient": "Rina Wulandari",
+                  "phone": "081234567890",
+                  "street": "Jl. Asia Afrika 8",
+                  "city": "Bandung",
+                  "postalCode": "40115",
+                  "isDefault": true,
+                  "createdAt": "2026-10-03T08:15:00.000Z",
+                  "updatedAt": "2026-10-03T08:15:00.000Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai admin. Admin tidak bisa berbelanja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun admin tidak bisa berbelanja. Login sebagai customer untuk keranjang, kupon, alamat, dan pesanan."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Alamat tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Alamat tidak ditemukan"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "replaceAddress",
+        "tags": [
+          "Alamat"
+        ],
+        "summary": "Ganti seluruh data alamat",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-rules": [
+          "PUT mewajibkan semua field. Field yang tidak dikirim dianggap salah (422)."
+        ],
+        "x-coba": {
+          "path": "/api/addresses/1",
+          "body": {
+            "label": "Rumah",
+            "recipient": "Rina Wulandari",
+            "phone": "081234567890",
+            "street": "Jl. Asia Afrika 8",
+            "city": "Cimahi",
+            "postalCode": "40511"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID alamat.",
+            "schema": {
+              "type": "integer",
+              "description": "ID alamat.",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "label",
+                  "recipient",
+                  "phone",
+                  "city",
+                  "postalCode"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "Nama alamat, misalnya Rumah atau Kantor.",
+                    "minLength": 1,
+                    "maxLength": 30
+                  },
+                  "recipient": {
+                    "type": "string",
+                    "description": "Nama penerima.",
+                    "minLength": 2,
+                    "maxLength": 60
+                  },
+                  "phone": {
+                    "type": "string",
+                    "description": "Nomor HP, diawali 08, 10 sampai 13 digit.",
+                    "pattern": "^08\\d{8,11}$"
+                  },
+                  "street": {
+                    "type": "string",
+                    "description": "Alamat jalan, misalnya \"Jl. Asia Afrika No. 8\". Opsional di API, wajib di form checkout.",
+                    "minLength": 5,
+                    "maxLength": 120
+                  },
+                  "city": {
+                    "type": "string",
+                    "description": "Kota.",
+                    "minLength": 2
+                  },
+                  "postalCode": {
+                    "type": "string",
+                    "description": "Kode pos 5 digit.",
+                    "pattern": "^\\d{5}$"
+                  },
+                  "isDefault": {
+                    "type": "boolean",
+                    "description": "Jadikan alamat utama. Hanya satu alamat yang bisa menjadi utama."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "label": "Rumah",
+                "recipient": "Rina Wulandari",
+                "phone": "081234567890",
+                "street": "Jl. Asia Afrika 8",
+                "city": "Cimahi",
+                "postalCode": "40511"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Alamat diganti.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Address"
+                },
+                "example": {
+                  "id": 1,
+                  "label": "Rumah",
+                  "recipient": "Rina Wulandari",
+                  "phone": "081234567890",
+                  "street": "Jl. Asia Afrika 8",
+                  "city": "Cimahi",
+                  "postalCode": "40511",
+                  "isDefault": true,
+                  "createdAt": "2026-10-03T08:15:00.000Z",
+                  "updatedAt": "2026-10-03T08:15:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body bukan objek JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Body harus berupa objek JSON."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai admin. Admin tidak bisa berbelanja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun admin tidak bisa berbelanja. Login sebagai customer untuk keranjang, kupon, alamat, dan pesanan."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Alamat tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Alamat tidak ditemukan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ada field yang belum valid. Pesan per field ada di fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "error": "Data alamat belum valid. Perbaiki field yang disebutkan.",
+                  "fields": {
+                    "phone": "Nomor HP harus diawali 08 dan berisi 10 sampai 13 digit angka.",
+                    "postalCode": "Kode pos harus 5 digit angka."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateAddress",
+        "tags": [
+          "Alamat"
+        ],
+        "summary": "Ubah sebagian alamat",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-rules": [
+          "Hanya field yang dikirim yang berubah.",
+          "isDefault: true memindahkan status utama ke alamat ini."
+        ],
+        "x-coba": {
+          "path": "/api/addresses/1",
+          "body": {
+            "isDefault": true
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID alamat.",
+            "schema": {
+              "type": "integer",
+              "description": "ID alamat.",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "Nama alamat, misalnya Rumah atau Kantor.",
+                    "minLength": 1,
+                    "maxLength": 30
+                  },
+                  "recipient": {
+                    "type": "string",
+                    "description": "Nama penerima.",
+                    "minLength": 2,
+                    "maxLength": 60
+                  },
+                  "phone": {
+                    "type": "string",
+                    "description": "Nomor HP, diawali 08, 10 sampai 13 digit.",
+                    "pattern": "^08\\d{8,11}$"
+                  },
+                  "street": {
+                    "type": "string",
+                    "description": "Alamat jalan, misalnya \"Jl. Asia Afrika No. 8\". Opsional di API, wajib di form checkout.",
+                    "minLength": 5,
+                    "maxLength": 120
+                  },
+                  "city": {
+                    "type": "string",
+                    "description": "Kota.",
+                    "minLength": 2
+                  },
+                  "postalCode": {
+                    "type": "string",
+                    "description": "Kode pos 5 digit.",
+                    "pattern": "^\\d{5}$"
+                  },
+                  "isDefault": {
+                    "type": "boolean",
+                    "description": "Jadikan alamat utama. Hanya satu alamat yang bisa menjadi utama."
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+              },
+              "example": {
+                "isDefault": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Alamat diubah.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Address"
+                },
+                "example": {
+                  "id": 1,
+                  "label": "Rumah",
+                  "recipient": "Rina Wulandari",
+                  "phone": "081234567890",
+                  "street": "Jl. Asia Afrika 8",
+                  "city": "Bandung",
+                  "postalCode": "40115",
+                  "isDefault": true,
+                  "createdAt": "2026-10-03T08:15:00.000Z",
+                  "updatedAt": "2026-10-03T08:15:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body bukan objek JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Body harus berupa objek JSON."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai admin. Admin tidak bisa berbelanja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun admin tidak bisa berbelanja. Login sebagai customer untuk keranjang, kupon, alamat, dan pesanan."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Alamat tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Alamat tidak ditemukan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field salah, atau body kosong (kunci \"_\").",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "error": "Data alamat belum valid. Perbaiki field yang disebutkan.",
+                  "fields": {
+                    "_": "Kirim minimal satu field yang mau diubah."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteAddress",
+        "tags": [
+          "Alamat"
+        ],
+        "summary": "Hapus alamat",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-rules": [
+          "Kalau alamat utama dihapus, alamat pertama yang tersisa otomatis menjadi utama."
+        ],
+        "x-coba": {
+          "path": "/api/addresses/1"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID alamat.",
+            "schema": {
+              "type": "integer",
+              "description": "ID alamat.",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Alamat dihapus. Tidak ada body."
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai admin. Admin tidak bisa berbelanja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Akun admin tidak bisa berbelanja. Login sebagai customer untuk keranjang, kupon, alamat, dan pesanan."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Alamat tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Alamat tidak ditemukan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/orders": {
+      "get": {
+        "operationId": "adminListOrders",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Pesanan semua customer",
+        "description": "Tanpa page dan limit, semua pesanan dikembalikan. Begitu salah satunya dikirim, respons berisi info halaman.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ],
+        "x-rules": [
+          "401 berarti belum login, 403 berarti sudah login tapi bukan admin.",
+          "Di versi online, daftar ini berisi pesanan semua orang yang sedang berlatih."
+        ],
+        "x-coba": {
+          "path": "/api/admin/orders"
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Filter status.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Baru",
+                "Diproses",
+                "Dikirim",
+                "Selesai",
+                "Dibatalkan"
+              ],
+              "description": "Status pesanan."
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Kata kunci.",
+            "schema": {
+              "type": "string",
+              "description": "Cari di nomor pesanan, username, atau nama penerima."
+            },
+            "example": "TQA-1001"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Nomor halaman.",
+            "schema": {
+              "type": "integer",
+              "description": "Halaman.",
+              "minimum": 1,
+              "default": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Ukuran halaman.",
+            "schema": {
+              "type": "integer",
+              "description": "Jumlah per halaman.",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pesanan yang cocok, terbaru dulu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Daftar pesanan. page, limit, dan totalPages hanya ada kalau page atau limit dikirim.",
+                  "required": [
+                    "total",
+                    "data"
+                  ],
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "description": "Jumlah seluruh data yang cocok dengan filter (bukan hanya di halaman ini)."
+                    },
+                    "page": {
+                      "type": "integer",
+                      "description": "Halaman saat ini, mulai dari 1."
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "description": "Jumlah data per halaman."
+                    },
+                    "totalPages": {
+                      "type": "integer",
+                      "description": "Jumlah halaman. Minimal 1 walau datanya kosong."
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Order"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "example": {
+                  "total": 1,
+                  "page": 1,
+                  "limit": 10,
+                  "totalPages": 1,
+                  "data": [
+                    {
+                      "id": "TQA-1001",
+                      "items": [
+                        {
+                          "productId": 2,
+                          "name": "Mouse Wireless",
+                          "price": 185000,
+                          "qty": 2,
+                          "subtotal": 370000
+                        }
+                      ],
+                      "totalQty": 2,
+                      "subtotal": 370000,
+                      "coupon": "HEMAT10",
+                      "discount": 37000,
+                      "shipping": "express",
+                      "shippingLabel": "Express",
+                      "shippingEta": "1 hari kerja",
+                      "shippingFee": 25000,
+                      "total": 358000,
+                      "name": "Rina Wulandari",
+                      "phone": "081234567890",
+                      "address": "Jl. Asia Afrika 8, Bandung 40115",
+                      "payment": "ewallet",
+                      "status": "Baru",
+                      "username": "customer",
+                      "createdAt": "2026-10-03T08:15:00.000Z",
+                      "updatedAt": "2026-10-03T08:15:00.000Z",
+                      "history": [
+                        {
+                          "status": "Baru",
+                          "at": "2026-10-03T08:15:00.000Z",
+                          "by": "customer"
+                        }
+                      ],
+                      "cancelledBy": null,
+                      "cancelReason": null
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "status tidak dikenal, atau page / limit di luar batas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "status harus salah satu dari: Baru, Diproses, Dikirim, Selesai, Dibatalkan."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai customer. Endpoint ini khusus admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Hanya admin yang boleh membuka endpoint ini. Login sebagai admin untuk mencobanya."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/orders/{id}": {
+      "get": {
+        "operationId": "adminGetOrder",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Detail pesanan customer mana pun",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ],
+        "x-coba": {
+          "path": "/api/admin/orders/TQA-1001"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pesanan.",
+            "schema": {
+              "type": "string",
+              "description": "ID pesanan, format TQA-xxxx.",
+              "pattern": "^TQA-\\d+$"
+            },
+            "example": "TQA-1001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pesanan ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                },
+                "example": {
+                  "id": "TQA-1001",
+                  "items": [
+                    {
+                      "productId": 2,
+                      "name": "Mouse Wireless",
+                      "price": 185000,
+                      "qty": 2,
+                      "subtotal": 370000
+                    }
+                  ],
+                  "totalQty": 2,
+                  "subtotal": 370000,
+                  "coupon": "HEMAT10",
+                  "discount": 37000,
+                  "shipping": "express",
+                  "shippingLabel": "Express",
+                  "shippingEta": "1 hari kerja",
+                  "shippingFee": 25000,
+                  "total": 358000,
+                  "name": "Rina Wulandari",
+                  "phone": "081234567890",
+                  "address": "Jl. Asia Afrika 8, Bandung 40115",
+                  "payment": "ewallet",
+                  "status": "Baru",
+                  "username": "customer",
+                  "createdAt": "2026-10-03T08:15:00.000Z",
+                  "updatedAt": "2026-10-03T08:15:00.000Z",
+                  "history": [
+                    {
+                      "status": "Baru",
+                      "at": "2026-10-03T08:15:00.000Z",
+                      "by": "customer"
+                    }
+                  ],
+                  "cancelledBy": null,
+                  "cancelReason": null
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai customer. Endpoint ini khusus admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Hanya admin yang boleh membuka endpoint ini. Login sebagai admin untuk mencobanya."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pesanan tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Pesanan tidak ditemukan"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "adminUpdateOrder",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Ubah status pesanan",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ],
+        "x-rules": [
+          "Status hanya boleh maju: Baru → Diproses → Dikirim → Selesai (boleh melompat).",
+          "Dibatalkan hanya dari Baru atau Diproses. Selesai dan Dibatalkan sudah final.",
+          "Mengirim status yang sama dengan sekarang tidak mengubah apa pun (200).",
+          "Pengecekan 404 dilakukan sebelum validasi body."
+        ],
+        "x-coba": {
+          "path": "/api/admin/orders/TQA-1001",
+          "body": {
+            "status": "Dikirim"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pesanan.",
+            "schema": {
+              "type": "string",
+              "description": "ID pesanan, format TQA-xxxx.",
+              "pattern": "^TQA-\\d+$"
+            },
+            "example": "TQA-1001"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "Baru",
+                      "Diproses",
+                      "Dikirim",
+                      "Selesai",
+                      "Dibatalkan"
+                    ],
+                    "description": "Status baru."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "Alasan pembatalan (opsional, hanya dipakai untuk status Dibatalkan).",
+                    "maxLength": 200
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "status": "Dikirim"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status diubah, updatedAt terisi, dan perubahan tercatat di history.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                },
+                "example": {
+                  "id": "TQA-1001",
+                  "items": [
+                    {
+                      "productId": 2,
+                      "name": "Mouse Wireless",
+                      "price": 185000,
+                      "qty": 2,
+                      "subtotal": 370000
+                    }
+                  ],
+                  "totalQty": 2,
+                  "subtotal": 370000,
+                  "coupon": "HEMAT10",
+                  "discount": 37000,
+                  "shipping": "express",
+                  "shippingLabel": "Express",
+                  "shippingEta": "1 hari kerja",
+                  "shippingFee": 25000,
+                  "total": 358000,
+                  "name": "Rina Wulandari",
+                  "phone": "081234567890",
+                  "address": "Jl. Asia Afrika 8, Bandung 40115",
+                  "payment": "ewallet",
+                  "status": "Dikirim",
+                  "username": "customer",
+                  "createdAt": "2026-10-03T08:15:00.000Z",
+                  "updatedAt": "2026-10-03T09:00:00.000Z",
+                  "history": [
+                    {
+                      "status": "Baru",
+                      "at": "2026-10-03T08:15:00.000Z",
+                      "by": "customer"
+                    },
+                    {
+                      "status": "Dikirim",
+                      "at": "2026-10-03T09:00:00.000Z",
+                      "by": "admin"
+                    }
+                  ],
+                  "cancelledBy": null,
+                  "cancelReason": null
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai customer. Endpoint ini khusus admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Hanya admin yang boleh membuka endpoint ini. Login sebagai admin untuk mencobanya."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pesanan tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Pesanan tidak ditemukan"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Pesanan sudah final, status mundur, atau membatalkan pesanan yang sudah Dikirim.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Status tidak bisa mundur dari Dikirim ke Diproses."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "status tidak dikenal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "error": "Status pesanan belum valid.",
+                  "fields": {
+                    "status": "Pilih salah satu: Baru, Diproses, Dikirim, Selesai, Dibatalkan."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/products": {
+      "get": {
+        "operationId": "adminListProducts",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Stok dan penjualan produk",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ],
+        "x-rules": [
+          "sold menjumlahkan qty di semua pesanan kecuali yang Dibatalkan."
+        ],
+        "x-coba": {
+          "path": "/api/admin/products"
+        },
+        "responses": {
+          "200": {
+            "description": "Semua produk dengan jumlah terjual.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Daftar produk.",
+                  "required": [
+                    "total",
+                    "data"
+                  ],
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "description": "Jumlah seluruh data yang cocok dengan filter (bukan hanya di halaman ini)."
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminProduct"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "example": {
+                  "total": 1,
+                  "data": [
+                    {
+                      "id": 2,
+                      "name": "Mouse Wireless",
+                      "category": "Elektronik",
+                      "price": 185000,
+                      "stock": 30,
+                      "emoji": "🖱️",
+                      "icon": "mouse-simple",
+                      "description": "Mouse nirkabel 2,4 GHz yang ringan dan senyap. Baterai AA tahan sampai 12 bulan, cocok untuk kerja dan kuliah.",
+                      "rating": 4.5,
+                      "reviewCount": 2,
+                      "sold": 4,
+                      "restockable": true
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai customer. Endpoint ini khusus admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Hanya admin yang boleh membuka endpoint ini. Login sebagai admin untuk mencobanya."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/products/{id}/restock": {
+      "post": {
+        "operationId": "adminRestock",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Tambah stok produk",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ],
+        "x-rules": [
+          "Stok hanya bisa ditambah, tidak bisa dikurangi atau diubah harganya, karena data produk dipakai bersama semua orang.",
+          "Stok maksimal 999. Tas Laptop (id 8) dikunci di 0.",
+          "Stok kembali ke angka awal setiap jam."
+        ],
+        "x-coba": {
+          "path": "/api/admin/products/2/restock",
+          "body": {
+            "qty": 10
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID produk.",
+            "schema": {
+              "type": "integer",
+              "description": "ID produk.",
+              "minimum": 1
+            },
+            "example": 2
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "qty"
+                ],
+                "properties": {
+                  "qty": {
+                    "type": "integer",
+                    "description": "Jumlah stok yang ditambahkan.",
+                    "minimum": 1,
+                    "maximum": 100
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "qty": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stok bertambah.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProduct"
+                },
+                "example": {
+                  "id": 2,
+                  "name": "Mouse Wireless",
+                  "category": "Elektronik",
+                  "price": 185000,
+                  "stock": 40,
+                  "emoji": "🖱️",
+                  "icon": "mouse-simple",
+                  "description": "Mouse nirkabel 2,4 GHz yang ringan dan senyap. Baterai AA tahan sampai 12 bulan, cocok untuk kerja dan kuliah.",
+                  "rating": 4.5,
+                  "reviewCount": 2,
+                  "sold": 4,
+                  "restockable": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body bukan objek JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Body harus berupa objek JSON."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai customer. Endpoint ini khusus admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Hanya admin yang boleh membuka endpoint ini. Login sebagai admin untuk mencobanya."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Produk tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Produk tidak ditemukan"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Produk dikunci (Tas Laptop) atau stok melewati 999.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Tas Laptop sengaja dibuat habis untuk latihan, jadi tidak bisa di-restock."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "qty di luar 1 sampai 100.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "error": "Jumlah restock belum valid.",
+                  "fields": {
+                    "qty": "Jumlah restock harus bilangan bulat 1 sampai 100."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/coupons": {
+      "get": {
+        "operationId": "adminListCoupons",
+        "tags": [
+          "Kupon (admin)"
+        ],
+        "summary": "Daftar kupon",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ],
+        "x-coba": {
+          "path": "/api/admin/coupons"
+        },
+        "responses": {
+          "200": {
+            "description": "Kupon bawaan sistem lalu kupon buatan admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Daftar kupon.",
+                  "required": [
+                    "total",
+                    "data"
+                  ],
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "description": "Jumlah seluruh data yang cocok dengan filter (bukan hanya di halaman ini)."
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Coupon"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "example": {
+                  "total": 1,
+                  "data": [
+                    {
+                      "code": "HEMAT10",
+                      "type": "percent",
+                      "value": 10,
+                      "minSubtotal": 0,
+                      "label": "Diskon 10%",
+                      "expired": false,
+                      "system": true
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai customer. Endpoint ini khusus admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Hanya admin yang boleh membuka endpoint ini. Login sebagai admin untuk mencobanya."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "adminCreateCoupon",
+        "tags": [
+          "Kupon (admin)"
+        ],
+        "summary": "Buat kupon",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ],
+        "x-rules": [
+          "Diskon persen 1 sampai 90. Potongan nominal Rp 1.000 sampai Rp 10.000.000.",
+          "Kode kupon unik di seluruh toko, jadi test sebaiknya memakai kode acak."
+        ],
+        "x-coba": {
+          "path": "/api/admin/coupons",
+          "body": {
+            "code": "GAJIANUNIK",
+            "type": "percent",
+            "value": 25,
+            "minSubtotal": 300000
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code",
+                  "type",
+                  "value"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "Kode kupon: huruf besar dan angka.",
+                    "pattern": "^[A-Z0-9]{4,20}$"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "percent",
+                      "fixed"
+                    ],
+                    "description": "percent = diskon persen, fixed = potongan nominal."
+                  },
+                  "value": {
+                    "type": "integer",
+                    "description": "Persen (1 sampai 90) atau nominal rupiah (1.000 sampai 10.000.000)."
+                  },
+                  "minSubtotal": {
+                    "type": "integer",
+                    "description": "Minimal subtotal keranjang supaya kupon berlaku. Default 0.",
+                    "minimum": 0,
+                    "default": 0
+                  },
+                  "expired": {
+                    "type": "boolean",
+                    "description": "true = kupon tidak berlaku lagi. Default false."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "code": "GAJIAN25",
+                "type": "percent",
+                "value": 25,
+                "minSubtotal": 300000
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Kupon dibuat dan langsung bisa dipakai customer. label dibuat otomatis.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Coupon"
+                },
+                "example": {
+                  "code": "GAJIAN25",
+                  "type": "percent",
+                  "value": 25,
+                  "minSubtotal": 300000,
+                  "label": "Diskon 25% (min. belanja Rp 300.000)",
+                  "expired": false,
+                  "system": false
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URL kupon, misalnya /api/admin/coupons/GAJIAN25.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body bukan objek JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Body harus berupa objek JSON."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai customer. Endpoint ini khusus admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Hanya admin yang boleh membuka endpoint ini. Login sebagai admin untuk mencobanya."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Kode kupon sudah ada (termasuk kupon bawaan).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Kupon \"HEMAT10\" sudah ada. Pakai kode lain."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ada field yang belum valid atau tidak dikenal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "error": "Data kupon belum valid.",
+                  "fields": {
+                    "code": "Kode kupon 4 sampai 20 karakter, huruf besar dan angka saja.",
+                    "value": "Diskon persen harus 1 sampai 90."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/coupons/{code}": {
+      "get": {
+        "operationId": "adminGetCoupon",
+        "tags": [
+          "Kupon (admin)"
+        ],
+        "summary": "Detail kupon",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ],
+        "x-coba": {
+          "path": "/api/admin/coupons/HEMAT10"
+        },
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "description": "Kode kupon (tidak peka huruf besar-kecil).",
+            "schema": {
+              "type": "string",
+              "description": "Kode kupon."
+            },
+            "example": "HEMAT10"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kupon ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Coupon"
+                },
+                "example": {
+                  "code": "HEMAT10",
+                  "type": "percent",
+                  "value": 10,
+                  "minSubtotal": 0,
+                  "label": "Diskon 10%",
+                  "expired": false,
+                  "system": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai customer. Endpoint ini khusus admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Hanya admin yang boleh membuka endpoint ini. Login sebagai admin untuk mencobanya."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kupon tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Kupon \"HEMAT99\" tidak ditemukan."
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "adminUpdateCoupon",
+        "tags": [
+          "Kupon (admin)"
+        ],
+        "summary": "Ubah kupon",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ],
+        "x-rules": [
+          "expired: true membuat kupon ditolak 410 saat dipakai customer."
+        ],
+        "x-coba": {
+          "path": "/api/admin/coupons/GAJIAN25",
+          "body": {
+            "expired": true
+          }
+        },
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "description": "Kode kupon (tidak peka huruf besar-kecil).",
+            "schema": {
+              "type": "string",
+              "description": "Kode kupon."
+            },
+            "example": "HEMAT10"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "Kode kupon: huruf besar dan angka.",
+                    "pattern": "^[A-Z0-9]{4,20}$"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "percent",
+                      "fixed"
+                    ],
+                    "description": "percent = diskon persen, fixed = potongan nominal."
+                  },
+                  "value": {
+                    "type": "integer",
+                    "description": "Persen (1 sampai 90) atau nominal rupiah (1.000 sampai 10.000.000)."
+                  },
+                  "minSubtotal": {
+                    "type": "integer",
+                    "description": "Minimal subtotal keranjang supaya kupon berlaku. Default 0.",
+                    "minimum": 0,
+                    "default": 0
+                  },
+                  "expired": {
+                    "type": "boolean",
+                    "description": "true = kupon tidak berlaku lagi. Default false."
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+              },
+              "example": {
+                "expired": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kupon diubah. label ikut diperbarui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Coupon"
+                },
+                "example": {
+                  "code": "GAJIAN25",
+                  "type": "percent",
+                  "value": 25,
+                  "minSubtotal": 300000,
+                  "label": "Diskon 25% (min. belanja Rp 300.000)",
+                  "expired": true,
+                  "system": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body bukan objek JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Body harus berupa objek JSON."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai customer. Endpoint ini khusus admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Hanya admin yang boleh membuka endpoint ini. Login sebagai admin untuk mencobanya."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kupon tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Kupon \"HEMAT99\" tidak ditemukan."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Kupon bawaan sistem tidak bisa diubah.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Kupon \"HEMAT10\" adalah kupon bawaan sistem dan tidak bisa diubah atau dihapus."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field salah, tidak dikenal (kode tidak bisa diubah), atau body kosong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "error": "Data kupon belum valid.",
+                  "fields": {
+                    "code": "Kode kupon tidak bisa diubah. Hapus lalu buat kupon baru."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "adminDeleteCoupon",
+        "tags": [
+          "Kupon (admin)"
+        ],
+        "summary": "Hapus kupon",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ],
+        "x-coba": {
+          "path": "/api/admin/coupons/GAJIAN25"
+        },
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "description": "Kode kupon (tidak peka huruf besar-kecil).",
+            "schema": {
+              "type": "string",
+              "description": "Kode kupon."
+            },
+            "example": "HEMAT10"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Kupon dihapus. Tidak ada body."
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai customer. Endpoint ini khusus admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Hanya admin yang boleh membuka endpoint ini. Login sebagai admin untuk mencobanya."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kupon tidak ada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Kupon \"HEMAT99\" tidak ditemukan."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Kupon bawaan sistem tidak bisa dihapus.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Kupon \"HEMAT10\" adalah kupon bawaan sistem dan tidak bisa diubah atau dihapus."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/summary": {
+      "get": {
+        "operationId": "adminSummary",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Ringkasan toko",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ],
+        "x-rules": [
+          "revenue menjumlahkan total semua pesanan kecuali yang Dibatalkan.",
+          "lowStock berisi produk dengan stok 5 atau kurang."
+        ],
+        "x-coba": {
+          "path": "/api/admin/summary"
+        },
+        "responses": {
+          "200": {
+            "description": "Ringkasan pesanan dan stok.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSummary"
+                },
+                "example": {
+                  "totalOrders": 3,
+                  "revenue": 1218000,
+                  "byStatus": {
+                    "Baru": 1,
+                    "Diproses": 1,
+                    "Dikirim": 0,
+                    "Selesai": 1,
+                    "Dibatalkan": 0
+                  },
+                  "lowStock": [
+                    {
+                      "id": 4,
+                      "name": "Monitor 24 inci",
+                      "stock": 5
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada, tidak valid, atau kedaluwarsa. Lihat field reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Token tidak ada. Kirim header Authorization: Bearer <token> dari /api/login.",
+                  "reason": "missing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Login sebagai customer. Endpoint ini khusus admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Hanya admin yang boleh membuka endpoint ini. Login sebagai admin untuk mencobanya."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/slow": {
+      "get": {
+        "operationId": "slow",
+        "tags": [
+          "Utilitas"
+        ],
+        "summary": "Respons yang sengaja lambat",
+        "security": [],
+        "x-roles": [
+          "publik"
+        ],
+        "x-coba": {
+          "path": "/api/slow?ms=2000"
+        },
+        "parameters": [
+          {
+            "name": "ms",
+            "in": "query",
+            "required": false,
+            "description": "Durasi tunda.",
+            "schema": {
+              "type": "integer",
+              "description": "Lama menunggu (milidetik).",
+              "minimum": 0,
+              "maximum": 10000,
+              "default": 1000
+            },
+            "example": 2000
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Selesai menunggu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Slow"
+                },
+                "example": {
+                  "waitedMs": 2000
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ms di luar 0 sampai 10000.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "ms harus 0 sampai 10000."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "health",
+        "tags": [
+          "Utilitas"
+        ],
+        "summary": "Health check (cek server hidup)",
+        "security": [],
+        "x-roles": [
+          "publik"
+        ],
+        "x-coba": {
+          "path": "/api/health"
+        },
+        "responses": {
+          "200": {
+            "description": "Server hidup.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/logout": {
+      "post": {
+        "operationId": "logout",
+        "tags": [
+          "Autentikasi"
+        ],
+        "summary": "Logout dan hapus sesi",
+        "security": [],
+        "x-roles": [
+          "publik",
+          "customer",
+          "admin"
+        ],
+        "x-coba": {
+          "path": "/api/logout"
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil logout.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Berhasil logout"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Berhasil logout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coupons": {
+      "get": {
+        "operationId": "listAvailableCoupons",
+        "tags": [
+          "Kupon"
+        ],
+        "summary": "Daftar kupon promo aktif",
+        "description": "Menampilkan daftar kupon promo yang sedang aktif dan belum kedaluwarsa.",
+        "security": [],
+        "x-roles": [
+          "publik",
+          "customer"
+        ],
+        "x-coba": {
+          "path": "/api/coupons"
+        },
+        "responses": {
+          "200": {
+            "description": "Daftar kupon aktif.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "coupons": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Coupon"
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "example": 2
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{id}/pay": {
+      "post": {
+        "operationId": "payOrder",
+        "tags": [
+          "Pesanan"
+        ],
+        "summary": "Bayar pesanan (simulasi)",
+        "description": "Melakukan simulasi pembayaran pesanan sehingga status berubah menjadi diproses.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-roles": [
+          "customer"
+        ],
+        "x-coba": {
+          "path": "/api/orders/ord-1/pay"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID pesanan",
+            "schema": {
+              "type": "string",
+              "example": "ord-1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pembayaran berhasil dan pesanan diproses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "order": {
+                      "$ref": "#/components/schemas/Order"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Status pesanan tidak valid untuk pembayaran.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pesanan tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/session/reset": {
+      "post": {
+        "operationId": "resetSession",
+        "tags": [
+          "Utilitas"
+        ],
+        "summary": "Reset state sesi testing",
+        "description": "Mengembalikan keranjang, pesanan, dan alamat sesi ke kondisi awal bawaan (seed data).",
+        "security": [],
+        "x-roles": [
+          "publik"
+        ],
+        "x-coba": {
+          "path": "/api/session/reset"
+        },
+        "responses": {
+          "200": {
+            "description": "State sesi berhasil di-reset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "sessionId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/download/laporan.csv": {
+      "get": {
+        "operationId": "downloadLaporan",
+        "tags": [
+          "Utilitas"
+        ],
+        "summary": "Unduh laporan CSV",
+        "description": "Mengunduh file laporan pesanan dan produk dalam format CSV.",
+        "security": [],
+        "x-roles": [
+          "publik",
+          "admin"
+        ],
+        "x-coba": {
+          "path": "/download/laporan.csv"
+        },
+        "responses": {
+          "200": {
+            "description": "File laporan CSV.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Token dari POST /api/login."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "title": "Error",
+        "description": "Bentuk semua respons gagal.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Pesan untuk manusia. Jelaskan apa yang salah dan cara memperbaikinya."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "invalid",
+              "expired"
+            ],
+            "description": "Kode singkat untuk mesin, supaya test bisa membedakan jenis kegagalan tanpa membandingkan teks pesan."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ValidationError": {
+        "type": "object",
+        "title": "ValidationError",
+        "description": "Respons 422: data dikirim lengkap tapi isinya belum valid.",
+        "required": [
+          "error",
+          "fields"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Ringkasan kesalahan."
+          },
+          "fields": {
+            "type": "object",
+            "description": "Pesan per field yang salah. Kunci \"_\" berarti kesalahan yang tidak terikat satu field.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "User": {
+        "type": "object",
+        "title": "User",
+        "required": [
+          "username",
+          "name",
+          "role"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "Username."
+          },
+          "name": {
+            "type": "string",
+            "description": "Nama lengkap."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "admin"
+            ],
+            "description": "Peran."
+          }
+        },
+        "additionalProperties": false
+      },
+      "LoginResponse": {
+        "type": "object",
+        "title": "LoginResponse",
+        "required": [
+          "token",
+          "expiresIn",
+          "user"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "JWT untuk header Authorization."
+          },
+          "expiresIn": {
+            "type": "integer",
+            "description": "Umur token dalam detik."
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Me": {
+        "type": "object",
+        "title": "Me",
+        "required": [
+          "username",
+          "name",
+          "role",
+          "expiresAt"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "Username."
+          },
+          "name": {
+            "type": "string",
+            "description": "Nama lengkap."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "admin"
+            ],
+            "description": "Peran."
+          },
+          "expiresAt": {
+            "type": "integer",
+            "description": "Waktu kedaluwarsa token, detik sejak 1970 (Unix time)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Product": {
+        "type": "object",
+        "title": "Product",
+        "required": [
+          "id",
+          "name",
+          "category",
+          "price",
+          "stock",
+          "emoji",
+          "icon",
+          "description",
+          "rating",
+          "reviewCount"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID produk."
+          },
+          "name": {
+            "type": "string",
+            "description": "Nama produk."
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Elektronik",
+              "Furnitur",
+              "Aksesoris"
+            ],
+            "description": "Kategori."
+          },
+          "price": {
+            "type": "integer",
+            "description": "Harga (rupiah).",
+            "minimum": 0
+          },
+          "stock": {
+            "type": "integer",
+            "description": "Stok tersedia.",
+            "minimum": 0
+          },
+          "emoji": {
+            "type": "string",
+            "description": "Emoji produk."
+          },
+          "icon": {
+            "type": "string",
+            "description": "Nama ikon Phosphor untuk tampilan."
+          },
+          "description": {
+            "type": "string",
+            "description": "Deskripsi produk."
+          },
+          "rating": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5,
+            "description": "Rata-rata rating ulasan, satu desimal. 0 kalau belum ada ulasan."
+          },
+          "reviewCount": {
+            "type": "integer",
+            "description": "Jumlah ulasan.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminProduct": {
+        "type": "object",
+        "title": "AdminProduct",
+        "required": [
+          "id",
+          "name",
+          "category",
+          "price",
+          "stock",
+          "emoji",
+          "icon",
+          "description",
+          "rating",
+          "reviewCount",
+          "restockable"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID produk."
+          },
+          "name": {
+            "type": "string",
+            "description": "Nama produk."
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Elektronik",
+              "Furnitur",
+              "Aksesoris"
+            ],
+            "description": "Kategori."
+          },
+          "price": {
+            "type": "integer",
+            "description": "Harga (rupiah).",
+            "minimum": 0
+          },
+          "stock": {
+            "type": "integer",
+            "description": "Stok tersedia.",
+            "minimum": 0,
+            "maximum": 999
+          },
+          "emoji": {
+            "type": "string",
+            "description": "Emoji produk."
+          },
+          "icon": {
+            "type": "string",
+            "description": "Nama ikon Phosphor untuk tampilan."
+          },
+          "description": {
+            "type": "string",
+            "description": "Deskripsi produk."
+          },
+          "rating": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5,
+            "description": "Rata-rata rating ulasan."
+          },
+          "reviewCount": {
+            "type": "integer",
+            "description": "Jumlah ulasan.",
+            "minimum": 0
+          },
+          "sold": {
+            "type": "integer",
+            "description": "Jumlah terjual (pesanan yang tidak dibatalkan).",
+            "minimum": 0
+          },
+          "restockable": {
+            "type": "boolean",
+            "description": "false untuk produk yang stoknya dikunci (Tas Laptop)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Review": {
+        "type": "object",
+        "title": "Review",
+        "required": [
+          "id",
+          "productId",
+          "author",
+          "rating",
+          "comment",
+          "createdAt",
+          "mine"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID ulasan, format RVW-xxxx.",
+            "pattern": "^RVW-\\d+$"
+          },
+          "productId": {
+            "type": "integer",
+            "description": "ID produk."
+          },
+          "author": {
+            "type": "string",
+            "description": "Nama penulis."
+          },
+          "rating": {
+            "type": "integer",
+            "description": "Rating 1 sampai 5.",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "comment": {
+            "type": "string",
+            "description": "Isi ulasan."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Waktu ISO 8601 (UTC)."
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "true kalau ulasan ini milik sesi yang mengirim token."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReviewList": {
+        "type": "object",
+        "title": "ReviewList",
+        "required": [
+          "total",
+          "average",
+          "data"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Jumlah ulasan."
+          },
+          "average": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5,
+            "description": "Rata-rata rating."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Review"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProductList": {
+        "type": "object",
+        "description": "Daftar produk. page, limit, dan totalPages hanya ada kalau page atau limit dikirim.",
+        "required": [
+          "total",
+          "data"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Jumlah seluruh data yang cocok dengan filter (bukan hanya di halaman ini)."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Halaman saat ini, mulai dari 1."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Jumlah data per halaman."
+          },
+          "totalPages": {
+            "type": "integer",
+            "description": "Jumlah halaman. Minimal 1 walau datanya kosong."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "CartItem": {
+        "type": "object",
+        "title": "CartItem",
+        "required": [
+          "productId",
+          "name",
+          "price",
+          "qty",
+          "subtotal"
+        ],
+        "properties": {
+          "productId": {
+            "type": "integer",
+            "description": "ID produk."
+          },
+          "name": {
+            "type": "string",
+            "description": "Nama produk."
+          },
+          "price": {
+            "type": "integer",
+            "description": "Harga satuan."
+          },
+          "qty": {
+            "type": "integer",
+            "description": "Jumlah.",
+            "minimum": 1
+          },
+          "subtotal": {
+            "type": "integer",
+            "description": "price x qty."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Cart": {
+        "type": "object",
+        "title": "Cart",
+        "required": [
+          "items",
+          "totalQty",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartItem"
+            }
+          },
+          "totalQty": {
+            "type": "integer",
+            "description": "Jumlah semua item."
+          },
+          "total": {
+            "type": "integer",
+            "description": "Jumlah semua subtotal."
+          }
+        },
+        "additionalProperties": false
+      },
+      "CouponResult": {
+        "type": "object",
+        "title": "CouponResult",
+        "required": [
+          "code",
+          "type",
+          "value",
+          "label",
+          "subtotal",
+          "discount",
+          "totalAfterDiscount"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Kode kupon (huruf besar)."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "fixed"
+            ],
+            "description": "percent = persen, fixed = potongan nominal."
+          },
+          "value": {
+            "type": "integer",
+            "description": "Nilai persen atau nominal potongan."
+          },
+          "label": {
+            "type": "string",
+            "description": "Keterangan kupon."
+          },
+          "subtotal": {
+            "type": "integer",
+            "description": "Subtotal keranjang saat dicek."
+          },
+          "discount": {
+            "type": "integer",
+            "description": "Potongan."
+          },
+          "totalAfterDiscount": {
+            "type": "integer",
+            "description": "subtotal - discount."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Order": {
+        "type": "object",
+        "title": "Order",
+        "required": [
+          "id",
+          "items",
+          "totalQty",
+          "subtotal",
+          "coupon",
+          "discount",
+          "shipping",
+          "shippingLabel",
+          "shippingEta",
+          "shippingFee",
+          "total",
+          "name",
+          "phone",
+          "address",
+          "payment",
+          "status",
+          "username",
+          "createdAt",
+          "updatedAt",
+          "history",
+          "cancelledBy",
+          "cancelReason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID pesanan, format TQA-xxxx.",
+            "pattern": "^TQA-\\d+$"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartItem"
+            }
+          },
+          "totalQty": {
+            "type": "integer",
+            "description": "Jumlah semua item."
+          },
+          "subtotal": {
+            "type": "integer",
+            "description": "Total sebelum diskon."
+          },
+          "coupon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Kode kupon yang dipakai, atau null."
+          },
+          "discount": {
+            "type": "integer",
+            "description": "Potongan dari kupon."
+          },
+          "shipping": {
+            "type": "string",
+            "enum": [
+              "reguler",
+              "express"
+            ],
+            "description": "Metode pengiriman."
+          },
+          "shippingLabel": {
+            "type": "string",
+            "description": "Nama pengiriman untuk ditampilkan."
+          },
+          "shippingEta": {
+            "type": "string",
+            "description": "Perkiraan lama pengiriman."
+          },
+          "shippingFee": {
+            "type": "integer",
+            "description": "Ongkir (rupiah).",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "description": "subtotal - discount + shippingFee."
+          },
+          "name": {
+            "type": "string",
+            "description": "Nama penerima."
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nomor HP penerima, null kalau penerima diketik langsung."
+          },
+          "address": {
+            "type": "string",
+            "description": "Alamat pengiriman."
+          },
+          "payment": {
+            "type": "string",
+            "enum": [
+              "transfer",
+              "ewallet",
+              "cod"
+            ],
+            "description": "Metode pembayaran."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Baru",
+              "Diproses",
+              "Dikirim",
+              "Selesai",
+              "Dibatalkan"
+            ],
+            "description": "Status pesanan. Pesanan baru selalu Baru."
+          },
+          "username": {
+            "type": "string",
+            "description": "Pemilik pesanan."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Waktu ISO 8601 (UTC)."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Waktu status terakhir berubah."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "status",
+                "at",
+                "by"
+              ],
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Baru",
+                    "Diproses",
+                    "Dikirim",
+                    "Selesai",
+                    "Dibatalkan"
+                  ],
+                  "description": "Status."
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Waktu ISO 8601 (UTC)."
+                },
+                "by": {
+                  "type": "string",
+                  "enum": [
+                    "customer",
+                    "admin"
+                  ],
+                  "description": "Siapa yang mengubah."
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "Riwayat status, terlama dulu."
+          },
+          "cancelledBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "customer",
+              "admin",
+              null
+            ],
+            "description": "Siapa yang membatalkan, null kalau tidak dibatalkan."
+          },
+          "cancelReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Alasan pembatalan, null kalau tidak dibatalkan."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Address": {
+        "type": "object",
+        "title": "Address",
+        "required": [
+          "id",
+          "label",
+          "recipient",
+          "phone",
+          "street",
+          "city",
+          "postalCode",
+          "isDefault",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID alamat."
+          },
+          "label": {
+            "type": "string",
+            "description": "Nama alamat."
+          },
+          "recipient": {
+            "type": "string",
+            "description": "Nama penerima."
+          },
+          "phone": {
+            "type": "string",
+            "description": "Nomor HP."
+          },
+          "street": {
+            "type": "string",
+            "description": "Alamat jalan. String kosong kalau tidak diisi."
+          },
+          "city": {
+            "type": "string",
+            "description": "Kota."
+          },
+          "postalCode": {
+            "type": "string",
+            "description": "Kode pos."
+          },
+          "isDefault": {
+            "type": "boolean",
+            "description": "Alamat utama."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Waktu ISO 8601 (UTC)."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Waktu ISO 8601 (UTC)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminSummary": {
+        "type": "object",
+        "title": "AdminSummary",
+        "required": [
+          "totalOrders",
+          "revenue",
+          "byStatus",
+          "lowStock"
+        ],
+        "properties": {
+          "totalOrders": {
+            "type": "integer",
+            "description": "Jumlah semua pesanan."
+          },
+          "revenue": {
+            "type": "integer",
+            "description": "Omzet: total semua pesanan kecuali yang Dibatalkan."
+          },
+          "byStatus": {
+            "type": "object",
+            "description": "Jumlah pesanan per status.",
+            "required": [
+              "Baru",
+              "Diproses",
+              "Dikirim",
+              "Selesai",
+              "Dibatalkan"
+            ],
+            "properties": {
+              "Baru": {
+                "type": "integer",
+                "description": "Jumlah pesanan berstatus Baru."
+              },
+              "Diproses": {
+                "type": "integer",
+                "description": "Jumlah pesanan berstatus Diproses."
+              },
+              "Dikirim": {
+                "type": "integer",
+                "description": "Jumlah pesanan berstatus Dikirim."
+              },
+              "Selesai": {
+                "type": "integer",
+                "description": "Jumlah pesanan berstatus Selesai."
+              },
+              "Dibatalkan": {
+                "type": "integer",
+                "description": "Jumlah pesanan berstatus Dibatalkan."
+              }
+            },
+            "additionalProperties": false
+          },
+          "lowStock": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "stock"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "description": "ID produk."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Nama produk."
+                },
+                "stock": {
+                  "type": "integer",
+                  "description": "Stok."
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "Produk dengan stok 5 atau kurang."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Coupon": {
+        "type": "object",
+        "title": "Coupon",
+        "required": [
+          "code",
+          "type",
+          "value",
+          "minSubtotal",
+          "label",
+          "expired",
+          "system"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Kode kupon."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "fixed"
+            ],
+            "description": "Jenis kupon."
+          },
+          "value": {
+            "type": "integer",
+            "description": "Persen atau nominal rupiah."
+          },
+          "minSubtotal": {
+            "type": "integer",
+            "description": "Minimal subtotal, 0 kalau tanpa syarat.",
+            "minimum": 0
+          },
+          "label": {
+            "type": "string",
+            "description": "Keterangan kupon untuk ditampilkan."
+          },
+          "expired": {
+            "type": "boolean",
+            "description": "true kalau kupon sudah tidak berlaku."
+          },
+          "system": {
+            "type": "boolean",
+            "description": "true untuk kupon bawaan (HEMAT10, HEMAT50K, KADALUARSA) yang tidak bisa diubah atau dihapus."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Slow": {
+        "type": "object",
+        "title": "Slow",
+        "required": [
+          "waitedMs"
+        ],
+        "properties": {
+          "waitedMs": {
+            "type": "integer",
+            "description": "Lama menunggu (milidetik)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Health": {
+        "type": "object",
+        "title": "Health",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ],
+            "description": "Selalu ok kalau server hidup."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

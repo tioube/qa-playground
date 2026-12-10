@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Katalog — TokoQA</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="pg.css">
+  <style>
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+    @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+    .layout > * { min-width: 0; }
+    .filters { display: grid; grid-template-columns: minmax(0, 1fr) 190px 190px; gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 720px) { .filters { grid-template-columns: 1fr 1fr; } .filters > :first-child { grid-column: 1 / -1; } }
+    .filters .field { margin: 0; }
+    #result-count { margin: 0 0 12px; min-height: 22px; }
+
+    #products { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+    .product { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; transition: border-color .16s var(--ease), box-shadow .16s var(--ease); }
+    .product:hover { border-color: var(--line-strong); box-shadow: var(--shadow); }
+    .product .thumb { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #e9ebe6; }
+    .product .thumb img { transition: transform .35s var(--ease); }
+    .product:hover .thumb img { transform: scale(1.04); }
+    @media (max-width: 560px) { .product .thumb { aspect-ratio: 16 / 9; } }
+    .product.sold-out .thumb img { opacity: .55; filter: grayscale(.6); }
+    .product .body { padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 2px; flex: 1; }
+    .product .cat { font-size: 12.5px; color: var(--muted); }
+    .product h3 a { color: var(--ink); text-decoration: none; }
+    .product h3 a:hover { color: var(--accent-strong); text-decoration: underline; }
+    .rating { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+    .rating .star { color: #d39a14; font-size: 14px; line-height: 1; }
+    .product .meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 8px 0 14px; }
+    .price { font-weight: 650; font-size: 16px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+    .stock { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .stock.empty { color: var(--bad); font-weight: 600; }
+    .product button { margin-top: auto; width: 100%; background: var(--accent-soft); color: var(--accent-strong); border-color: transparent; }
+    .product button:hover { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+    .product button:disabled { background: var(--surface-2); color: var(--muted); }
+
+    #cart { position: sticky; top: 80px; }
+    .cart-list { list-style: none; padding: 0; margin: 0 0 4px; }
+    .cart-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 12px 0; }
+    .cart-item + .cart-item { border-top: 1px solid var(--line); }
+    .ci-name { display: flex; gap: 10px; align-items: center; min-width: 0; }
+    .cart-item .unit { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .cart-item .line { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .cart-empty { display: grid; justify-items: start; gap: 4px; padding: 6px 0 10px; color: var(--muted); font-size: 14px; }
+    .cart-empty .ph { font-size: 26px; color: var(--line-strong); }
+    .total-row { display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px; border-top: 1px solid var(--line); margin: 8px 0 6px; font-variant-numeric: tabular-nums; }
+    .total-row strong { font-size: 19px; letter-spacing: -.01em; }
+    .ship-note { font-size: 13px; color: var(--ok); margin: 0 0 14px; display: flex; gap: 6px; align-items: center; }
+    #checkout-btn { width: 100%; min-height: 42px; }
+    .cart-actions { display: grid; gap: 8px; }
+    .cart-actions .btn { width: 100%; }
+  </style>
+</head>
+<body class="has-bottom-bar">
+  <nav class="pg-bar" aria-label="Navigasi playground" data-current="toko"></nav>
+  <script src="pg-nav.js"></script>
+  <header id="app-header"></header>
+
+  <main class="container">
+    <div class="page-top">
+      <div><h1>Katalog produk</h1><p class="muted">Delapan produk latihan, satu di antaranya sengaja habis stoknya. Klik nama produk untuk melihat detail dan ulasannya.</p></div>
+    </div>
+    <div class="filters">
+      <div class="field">
+        <label for="search">Cari produk</label>
+        <div class="search-wrap"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input id="search" type="search" placeholder="Misalnya: mouse" autocomplete="off" data-testid="search-input"></div>
+      </div>
+      <div class="field">
+        <label for="category">Kategori</label>
+        <select id="category" data-testid="category-select"><option value="">Semua</option><option>Elektronik</option><option>Furnitur</option><option>Aksesoris</option></select>
+      </div>
+      <div class="field">
+        <label for="sort">Urutkan</label>
+        <select id="sort" data-testid="sort-select"><option value="">Rekomendasi</option><option value="price_asc">Harga terendah</option><option value="price_desc">Harga tertinggi</option><option value="name_asc">Nama A-Z</option></select>
+      </div>
+    </div>
+
+    <div class="layout">
+      <section aria-label="Daftar produk">
+        <p id="result-count" class="muted" data-testid="result-count" aria-live="polite"></p>
+        <div id="products" class="grid" aria-busy="true" data-testid="product-grid">
+          <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+      </section>
+
+      <aside id="cart" class="card raised" aria-label="Keranjang belanja">
+        <h2>Keranjang</h2>
+        <div id="cart-items" data-testid="mini-cart-items"></div>
+        <div class="total-row"><span>Total</span><strong data-testid="cart-total">Rp 0</strong></div>
+        <p class="ship-note"><i class="ph ph-truck" aria-hidden="true"></i>Gratis ongkir untuk pengiriman Reguler</p>
+        <div class="cart-actions">
+          <button id="checkout-btn" data-testid="mini-checkout-btn" disabled>Checkout</button>
+          <a class="btn secondary" href="cart.html" data-testid="view-cart-btn">Lihat keranjang</a>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="bottom-bar" id="bottom-bar" hidden>
+    <span><strong id="bb-total">Rp 0</strong><br><span class="muted" id="bb-qty">0 barang</span></span>
+    <a class="btn" href="cart.html">Buka keranjang</a>
+  </div>
+  <div class="toast" role="status" id="toast"></div>
+
+  <script src="app-kit.js"></script>
+  <script src="toko.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const { esc, rupiah } = Kit;
+    let page;
+
+    const stars = (p) => (p.reviewCount || p.reviewsCount)
+      ? `<span class="rating" data-testid="product-rating"><span class="star" aria-hidden="true">★</span>${(p.rating || 0).toLocaleString('id-ID')} <span class="muted">(${p.reviewCount || p.reviewsCount} ulasan)</span></span>`
+      : '<span class="rating muted">Belum ada ulasan</span>';
+
+    async function loadProducts() {
+      const params = new URLSearchParams();
+      const qVal = ($('#search')?.value || '').trim();
+      if (qVal) {
+        params.set('q', qVal);
+        params.set('search', qVal);
+      }
+      const catVal = ($('#category')?.value || '').trim();
+      if (catVal) params.set('category', catVal);
+      const sortVal = ($('#sort')?.value || '').trim();
+      if (sortVal) params.set('sort', sortVal);
+
+      const box = $('#products');
+      try {
+        const res = await Toko.api(`/api/products?${params}`);
+        const data = Array.isArray(res) ? res : (res.data || res.products || []);
+        box.setAttribute('aria-busy', 'false');
+        $('#result-count').textContent = data.length ? `Menampilkan ${data.length} produk` : '';
+        const keyword = qVal;
+        box.innerHTML = data.length ? data.map((p) => {
+          const pid = p.id ?? p.productId;
+          const pname = p.name || 'Produk';
+          const pcat = p.category || '';
+          const pprice = p.price || 0;
+          const pstock = p.stock ?? p.quantity ?? 0;
+          return `
+          <article class="product${pstock > 0 ? '' : ' sold-out'}" data-testid="product-card" data-product-id="${pid}">
+            <a class="thumb" href="product.html?id=${pid}" tabindex="-1" aria-hidden="true">${Toko.img(pid)}</a>
+            <div class="body">
+              <span class="cat">${esc(pcat)}</span>
+              <h3><a href="product.html?id=${pid}">${esc(pname)}</a></h3>
+              ${stars(p)}
+              <div class="meta">
+                <span class="price">${rupiah(pprice)}</span>
+                <span class="stock ${pstock > 0 ? '' : 'empty'}">${pstock > 0 ? `Stok: ${pstock}` : 'Stok habis'}</span>
+              </div>
+              <button data-id="${pid}" ${pstock > 0 ? '' : 'disabled'} data-testid="add-to-cart-btn"><i class="ph ph-shopping-cart-simple" aria-hidden="true"></i>Tambah ke keranjang</button>
+            </div>
+          </article>`;
+        }).join('')
+          : `<div style="grid-column: 1 / -1">${Kit.view.empty({ icon: 'package', title: 'Produk tidak ditemukan.', text: `${keyword ? `Tidak ada produk yang cocok dengan "${keyword}". ` : ''}Coba kata kunci lain atau pilih kategori Semua.`, action: { label: 'Reset pencarian', id: 'reset-filter' } })}</div>`;
+      } catch (err) {
+        box.setAttribute('aria-busy', 'false');
+        box.innerHTML = `<div style="grid-column: 1 / -1">${Kit.view.error(err.message)}</div>`;
+        box.querySelector('[data-retry]')?.addEventListener('click', loadProducts);
+      }
+    }
+
+    function renderCart(cart) {
+      if (!cart) cart = { items: [], total: 0, totalQty: 0 };
+      const items = Array.isArray(cart.items) ? cart.items : (Array.isArray(cart) ? cart : []);
+      const totalQty = cart.totalQty ?? cart.totalItems ?? items.reduce((sum, i) => sum + (i.qty || i.quantity || 1), 0);
+      const total = cart.total ?? cart.totalPrice ?? items.reduce((sum, i) => sum + (i.subtotal || ((i.price || i.product?.price || 0) * (i.qty || i.quantity || 1))), 0);
+
+      if (page?.header?.setBadge) page.header.setBadge('cart-count', totalQty);
+      const cartTotalEl = document.querySelector('[data-testid=cart-total]');
+      if (cartTotalEl) cartTotalEl.textContent = rupiah(total);
+      if ($('#checkout-btn')) $('#checkout-btn').disabled = items.length === 0;
+      if ($('#bottom-bar')) $('#bottom-bar').hidden = items.length === 0;
+      if ($('#bb-total')) $('#bb-total').textContent = rupiah(total);
+      if ($('#bb-qty')) $('#bb-qty').textContent = `${totalQty} barang`;
+
+      $('#cart-items').innerHTML = items.length ? `<ul class="cart-list">${items.map((i) => {
+        const pid = i.productId ?? i.id ?? i.product?.id;
+        const name = i.name || i.product?.name || 'Produk';
+        const price = i.price ?? i.product?.price ?? 0;
+        const qty = i.qty ?? i.quantity ?? 1;
+        const subtotal = i.subtotal ?? (price * qty);
+        return `
+        <li class="cart-item" data-testid="cart-item">
+          <span class="ci-name">${Toko.thumb(pid, 40)}<span><strong>${esc(name)}</strong><br><span class="unit">${qty} × ${rupiah(price)}</span></span></span>
+          <button class="danger" data-remove="${pid}" data-testid="cart-remove-btn" aria-label="Hapus ${esc(name)}"><i class="ph ph-trash" aria-hidden="true"></i>Hapus</button>
+          <span class="line">
+            <span class="qty-input">
+              <button type="button" data-step="-1" data-id="${pid}" data-qty="${qty}" aria-label="Kurangi jumlah ${esc(name)}" ${qty <= 1 ? 'disabled' : ''}><i class="ph ph-minus" aria-hidden="true"></i></button>
+              <input type="number" min="1" value="${qty}" data-id="${pid}" aria-label="Jumlah ${esc(name)}" inputmode="numeric">
+              <button type="button" data-step="1" data-id="${pid}" data-qty="${qty}" aria-label="Tambah jumlah ${esc(name)}"><i class="ph ph-plus" aria-hidden="true"></i></button>
+            </span>
+            <strong class="num">${rupiah(subtotal)}</strong>
+          </span>
+        </li>`;
+      }).join('')}</ul>`
+        : '<div class="cart-empty"><i class="ph ph-shopping-cart-simple" aria-hidden="true"></i><span>Keranjang masih kosong. Pilih "Tambah ke keranjang" di produk mana pun.</span></div>';
+    }
+
+    async function setQty(productId, qty) {
+      try { renderCart(await Toko.api(`/api/cart/${encodeURIComponent(productId)}`, { method: 'PATCH', body: JSON.stringify({ qty }) })); }
+      catch (err) { Kit.toast(err.message); renderCart(await Toko.api('/api/cart')); }
+    }
+
+    $('#products').addEventListener('click', async (e) => {
+      if (e.target.closest('#reset-filter')) {
+        $('#search').value = ''; $('#category').value = ''; $('#sort').value = '';
+        await loadProducts();
+        $('#search').focus();
+        return;
+      }
+      const btn = e.target.closest('button[data-id]');
+      if (!btn) return;
+      if (!localStorage.getItem('tokoqa_token')) {
+        Kit.toast('Silakan login untuk menambahkan ke keranjang');
+        setTimeout(() => { location.href = 'login-toko.html'; }, 1000);
+        return;
+      }
+      const rawPid = btn.dataset.id;
+      const pid = (!Number.isNaN(Number(rawPid)) && !rawPid.includes('-')) ? Number(rawPid) : rawPid;
+      try {
+        const cart = await Toko.api('/api/cart', { method: 'POST', body: JSON.stringify({ productId: pid, qty: 1 }) });
+        renderCart(cart);
+        Kit.toast(`${btn.closest('article').querySelector('h3').textContent} ditambahkan ke keranjang`);
+      } catch (err) { Kit.toast(err.message); }
+    });
+    $('#cart-items').addEventListener('click', async (e) => {
+      const rm = e.target.closest('button[data-remove]');
+      if (rm) return renderCart(await Toko.api(`/api/cart/${encodeURIComponent(rm.dataset.remove)}`, { method: 'DELETE' }));
+      const st = e.target.closest('button[data-step]');
+      if (st) setQty(st.dataset.id, Number(st.dataset.qty) + Number(st.dataset.step));
+    });
+    $('#cart-items').addEventListener('change', (e) => {
+      const input = e.target.closest('input[data-id]');
+      if (input) setQty(input.dataset.id, Math.max(1, Math.floor(Number(input.value) || 1)));
+    });
+    $('#search').addEventListener('input', Kit.debounce(loadProducts, 250));
+    $('#category').addEventListener('change', loadProducts);
+    $('#sort').addEventListener('change', loadProducts);
+    $('#checkout-btn').addEventListener('click', () => { location.href = 'checkout.html'; });
+
+    (async () => {
+      // 1. Inisialisasi customer header jika ada session login
+      try {
+        page = await Toko.customerPage('katalog', { optional: true });
+      } catch (e) { /* tamu */ }
+
+      // 2. Muat keranjang jika ada token
+      try {
+        if (localStorage.getItem('tokoqa_token')) {
+          const cartRes = await Toko.api('/api/cart', { skipAuthRedirect: true });
+          renderCart(cartRes);
+        } else {
+          renderCart({ items: [], total: 0, totalQty: 0 });
+        }
+      } catch (e) {
+        renderCart({ items: [], total: 0, totalQty: 0 });
+      }
+
+      // 3. Selalu muat produk
+      await loadProducts();
+    })();
+  </script>
+</body>
+</html>

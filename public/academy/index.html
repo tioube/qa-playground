@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Playwright Academy — tiyurlab.com</title>
+  <meta name="description" content="Self-paced Playwright test automation curriculum: 17 modules across 4 phases in TypeScript or Python, paired with QA Playground (Arena &amp; TokoQA).">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="/academy/academy.css">
+</head>
+<body class="ac-body">
+  <header class="ac-header" id="ac-header" role="banner"></header>
+  <div class="ac-shell">
+    <nav class="ac-sidebar" id="ac-sidebar" aria-label="Module list"></nav>
+    <main class="ac-main" id="ac-main"></main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="/assets/syntax.js"></script>
+  <script src="/academy/curriculum.js"></script>
+  <script src="/academy/academy.js"></script>
+  <script>
+    Academy.init({ type: 'home', id: '' });
+
+    const HERO_COPY = {
+      en: {
+        eyebrow: 'Self-paced curriculum · playwright.tiyurlab.com',
+        h1: 'Master test automation with Playwright',
+        sub: '17 hands-on modules from zero to API testing, CI/CD, and AI — in TypeScript or Python.',
+        cta1: 'Start with Setup',
+        cta2: 'Jump to Module 1',
+        stats: '17 modules · 4 phases · ~11 hours · free',
+        step0: 'Step 0 · Setup',
+        step0Title: 'Install tools & run your first test',
+        step0Desc: 'Choose TypeScript or Python, configure baseURL, and verify your browser binaries (~15–20 min).',
+        step0Btn: 'Open Setup Guide',
+        pgTitle: 'Practice in QA Playground',
+        pgDesc: 'Real interactive apps built for automation practice: 14-Challenge Arena and TokoQA (UI + REST API + OpenAPI Spec + API Lab).',
+        pgBtn1: 'Open QA Playground',
+        pgBtn2: 'Open Arena',
+        pgBtn3: 'Open TokoQA',
+        authorTitle: 'Built by Tio Anggie Hizbullah',
+        authorBio: 'SDET in Jakarta (GoTo Group). 11+ years in QA & test automation across fintech, digital payments, and API/load testing.',
+        foot: '© 2026 Tio Anggie Hizbullah · Playwright Academy (tiyurlab.com). Playwright is a trademark of Microsoft Corporation.',
+        mins: (m) => `${m} min`,
+        done: 'Done',
+      },
+      id: {
+        eyebrow: 'Kurikulum belajar mandiri · playwright.tiyurlab.com',
+        h1: 'Jago automation testing dengan Playwright',
+        sub: '17 modul praktik dari nol sampai API testing, CI/CD, dan AI — dalam TypeScript atau Python.',
+        cta1: 'Mulai dari Persiapan',
+        cta2: 'Langsung ke Modul 1',
+        stats: '17 modul · 4 fase · sekitar 11 jam · gratis',
+        step0: 'Langkah 0 · Persiapan',
+        step0Title: 'Install alat & jalankan test pertama',
+        step0Desc: 'Pilih jalur TypeScript atau Python, atur baseURL, dan verifikasi binary browser (~15–20 menit).',
+        step0Btn: 'Buka Panduan Persiapan',
+        pgTitle: 'Latihan di QA Playground',
+        pgDesc: 'Aplikasi latihan sungguhan dengan UI dan REST API: Arena 14 Jurus dan TokoQA (lengkap dengan API Spec & API Lab).',
+        pgBtn1: 'Buka QA Playground',
+        pgBtn2: 'Buka Arena',
+        pgBtn3: 'Buka TokoQA',
+        authorTitle: 'Dibuat oleh Tio Anggie Hizbullah',
+        authorBio: 'SDET di Jakarta (GoTo Group). 11+ tahun pengalaman QA & test automation di fintech, pembayaran digital, dan API/load testing.',
+        foot: '© 2026 Tio Anggie Hizbullah · Playwright Academy (tiyurlab.com). Playwright adalah merek dagang Microsoft Corporation.',
+        mins: (m) => `${m} menit`,
+        done: 'Selesai',
+      },
+    };
+
+    const PREVIEW = {
+      ts: {
+        file: 'tests/m03-first-test.spec.ts',
+        cmd: '$ npx playwright test m03-first-test · 1 passed (1.2s)',
+        code: `import { test, expect } from '@playwright/test';
+
+test('customer signs in to TokoQA', async ({ page }) => {
+  await page.goto('/login-toko.html');
+  await page.getByLabel('Username').fill('customer');
+  await page.getByLabel('Password').fill('rahasia123');
+  await page.getByTestId('login-button').click();
+
+  await expect(page).toHaveURL(/shop\\.html/);
+  await expect(page.getByTestId('greeting')).toContainText('Rina');
+});`,
+      },
+      py: {
+        file: 'tests/test_m03_first_test.py',
+        cmd: '$ pytest tests/test_m03_first_test.py · 1 passed (1.1s)',
+        code: `from playwright.sync_api import Page, expect
+import re
+
+def test_customer_signs_in(page: Page):
+    page.goto("/login-toko.html")
+    page.get_by_label("Username").fill("customer")
+    page.get_by_label("Password").fill("rahasia123")
+    page.get_by_test_id("login-button").click()
+
+    expect(page).to_have_url(re.compile(r"shop\\.html"))
+    expect(page.get_by_test_id("greeting")).to_contain_text("Rina")`,
+      },
+    };
+
+    function renderHome() {
+      const lang = Academy.getLang();
+      const codeLang = Academy.getCodeLang();
+      const done = Academy.getDone();
+      const c = HERO_COPY[lang];
+      const pv = PREVIEW[codeLang];
+      const data = window.ACADEMY_DATA;
+      document.title = lang === 'id' ? 'Playwright Academy — tiyurlab.com' : 'Playwright Academy — tiyurlab.com';
+
+      const jumps = [
+        `<a class="ac-jump-pill" href="${Academy.setupUrl()}"><i class="ph ph-lightning" aria-hidden="true"></i>${Academy.esc(c.step0)}</a>`,
+        ...data.phases.map((p) => `<a class="ac-jump-pill" href="#phase-${p.slug}">${p.num}. ${Academy.esc(p[lang].name)}</a>`),
+        `<a class="ac-jump-pill" href="${Academy.cheatsheetUrl()}"><i class="ph ph-book-open" aria-hidden="true"></i>Cheatsheet</a>`,
+      ].join('');
+
+      const syllabus = data.phases.map((p) => {
+        const mods = data.modules.filter((m) => m.phase === p.slug);
+        const doneCount = mods.filter((m) => done.has(m.slug)).length;
+        const pct = mods.length ? Math.round((doneCount / mods.length) * 100) : 0;
+        const cards = mods.map((m) => {
+          const isDone = done.has(m.slug);
+          return `<a class="ac-mod-card${isDone ? ' is-done' : ''}" href="${Academy.moduleUrl(m.slug)}" data-testid="mod-card-${m.slug}">
+            <div class="ac-mod-top">
+              <span>${String(m.num).padStart(2, '0')} · ${Academy.esc(m.level[lang])}</span>
+              ${isDone ? `<span class="chip ok" style="padding:2px 8px;font-size:11px;">✓ ${Academy.esc(c.done)}</span>` : ''}
+            </div>
+            <h3>${Academy.esc(m[lang].title)}</h3>
+            <p>${Academy.fmt(m[lang].summary)}</p>
+            <div class="ac-mod-meta">
+              <span><i class="ph ph-clock" aria-hidden="true"></i> ${c.mins(m.mins)}</span>
+              <span><i class="ph ph-arrow-right" aria-hidden="true"></i></span>
+            </div>
+          </a>`;
+        }).join('');
+        return `<section class="ac-phase-sec" id="phase-${p.slug}">
+          <div class="ac-phase-title">
+            <h2>${p.num}. ${Academy.esc(p[lang].name)}</h2>
+            <span>${doneCount}/${mods.length} ${lang === 'id' ? 'selesai' : 'done'} · ${c.mins(p.mins)}</span>
+          </div>
+          <div class="ac-phase-bar" style="margin:0 0 10px;" aria-hidden="true"><i style="width:${pct}%"></i></div>
+          <p class="muted" style="margin:0 0 14px;">${Academy.esc(p[lang].desc)}</p>
+          <div class="ac-mod-grid">${cards}</div>
+        </section>`;
+      }).join('');
+
+      document.getElementById('ac-main').innerHTML = `
+        <section class="ac-hero">
+          <div>
+            <span class="ac-eyebrow">${Academy.esc(c.eyebrow)}</span>
+            <h1>${Academy.esc(c.h1)}</h1>
+            <p class="ac-hero-sub">${Academy.esc(c.sub)}</p>
+            <div class="ac-hero-cta">
+              <a class="btn" href="${Academy.setupUrl()}">${Academy.esc(c.cta1)} <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+              <a class="btn secondary" href="${Academy.moduleUrl('m01')}">${Academy.esc(c.cta2)}</a>
+            </div>
+            <p class="ac-stats">${Academy.esc(c.stats)}</p>
+          </div>
+          <figure class="ac-preview">
+            <div class="ac-preview-bar">
+              <span>${Academy.esc(pv.file)}</span>
+              <span>${codeLang === 'ts' ? 'TypeScript' : 'Python'}</span>
+            </div>
+            <pre><code>${window.SyntaxHL ? SyntaxHL.highlight(pv.code, codeLang) : Academy.esc(pv.code)}</code></pre>
+            <figcaption class="ac-preview-foot"><i class="ph ph-check-circle" aria-hidden="true"></i><span>${Academy.esc(pv.cmd)}</span></figcaption>
+          </figure>
+        </section>
+
+        <nav class="ac-jump-bar" aria-label="Learning path">${jumps}</nav>
+
+        <section class="ac-step0" aria-label="Step 0 Setup">
+          <div>
+            <span class="ac-crumb" style="margin:0;">${Academy.esc(c.step0)}</span>
+            <h3>${Academy.esc(c.step0Title)}</h3>
+            <p>${Academy.esc(c.step0Desc)}</p>
+          </div>
+          <a class="btn sm" href="${Academy.setupUrl()}">${Academy.esc(c.step0Btn)} <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+        </section>
+
+        ${syllabus}
+
+        <section class="card raised" style="margin-top:32px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;">
+          <div>
+            <h2 style="font-size:20px;margin:0 0 6px;">${Academy.esc(c.pgTitle)}</h2>
+            <p class="muted" style="margin:0;max-width:60ch;">${Academy.esc(c.pgDesc)}</p>
+          </div>
+          <div class="row">
+            <a class="btn" href="${Academy.playgroundUrl('')}">${Academy.esc(c.pgBtn1)}</a>
+            <a class="btn secondary" href="${Academy.playgroundUrl('arena.html')}">${Academy.esc(c.pgBtn2)}</a>
+            <a class="btn ghost" href="${Academy.playgroundUrl('login-toko.html')}">${Academy.esc(c.pgBtn3)}</a>
+          </div>
+        </section>
+
+        <section class="ac-author" aria-label="Author">
+          <div class="ac-author-who">
+            <img src="/assets/logo.png" alt="Tio Anggie Hizbullah" width="52" height="52">
+            <div>
+              <strong style="display:block;font-size:15.5px;">${Academy.esc(c.authorTitle)}</strong>
+              <span class="muted" style="font-size:13.5px;display:block;max-width:56ch;">${Academy.esc(c.authorBio)}</span>
+            </div>
+          </div>
+          <div class="row">
+            <a class="btn secondary sm" href="${Academy.playgroundUrl('')}">tiyurlab.com</a>
+            <a class="btn ghost sm" href="https://www.linkedin.com/in/tioube" target="_blank" rel="noopener">LinkedIn ↗</a>
+          </div>
+        </section>
+
+        <footer style="margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);">
+          <span>${Academy.esc(c.foot)}</span>
+        </footer>`;
+    }
+
+    renderHome();
+    document.addEventListener('ac-update', renderHome);
+  </script>
+</body>
+</html>

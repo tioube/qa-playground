@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <title>Pusat Bantuan — Arena</title>
+  <link rel="stylesheet" href="pg.css">
+  <style>
+    .help { max-width: 640px; }
+    .help-icon { width: 44px; height: 44px; border-radius: var(--r-lg); background: var(--accent-soft); color: var(--accent-strong); display: grid; place-items: center; font-size: 24px; margin-bottom: 16px; }
+    .help-icon .ph { vertical-align: 0; }
+    .help p { color: var(--ink-2); }
+  </style>
+</head>
+<body>
+  <nav class="pg-bar" aria-label="Navigasi playground" data-current="arena"></nav>
+  <script src="pg-nav.js"></script>
+  <main class="container help">
+    <div class="help-icon" aria-hidden="true"><i class="ph ph-lifebuoy"></i></div>
+    <h1 data-testid="help-title">Pusat Bantuan</h1>
+    <p>Halaman ini dibuka di <strong>tab baru</strong>. Di Playwright, tab baru adalah objek <code>Page</code> baru yang kamu tangkap dengan <code>expect_page()</code> atau <code>waitForEvent('page')</code>.</p>
+    <div class="row" style="margin-top:20px">
+      <button class="secondary" onclick="window.close()" data-testid="close-tab-btn">Tutup tab</button>
+      <a href="arena.html">Buka Arena di tab ini</a>
+    </div>
+  </main>
+</body>
+</html>

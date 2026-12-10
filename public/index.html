@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Tio Anggie Hizbullah — SDET &amp; QA Playground | tiyurlab.com</title>
+  <meta name="description" content="SDET specializing in fintech &amp; test automation systems. Portfolio of Tio Anggie Hizbullah, QA Playground (Arena &amp; TokoQA), and Playwright Academy.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="tiyurlab.com — Tio Anggie Hizbullah">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Tio Anggie Hizbullah — SDET &amp; QA Playground">
+  <meta property="og:description" content="SDET in Jakarta. 11+ years in QA &amp; test automation across fintech &amp; tech, plus QA Playground and Playwright Academy.">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="pg.css">
+  <style>
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+    /* ---------- Subtle reveal animation (Full mode only) ---------- */
+    .reveal { opacity: 0; transform: translateY(12px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
+    .reveal.is-visible { opacity: 1; transform: none; }
+    html[data-mode="lite"] .reveal { opacity: 1; transform: none; transition: none; }
+    @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+
+    /* ---------- Hero 2-kolom ala aminhamzah.com (Light Theme) ---------- */
+    .hero-grid {
+      display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 52px;
+      align-items: start; padding-top: 8px; margin-bottom: 56px;
+    }
+    @media (max-width: 980px) { .hero-grid { grid-template-columns: 1fr; gap: 28px; } }
+    .hero-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; padding: 5px 13px;
+      border-radius: var(--pill); background: var(--accent-soft); color: var(--accent-strong);
+      font-family: var(--mono); font-size: 11.5px; font-weight: 600; letter-spacing: .04em;
+    }
+    .hero-eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    .hero-name { font-family: var(--mono); font-size: 13.5px; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
+    .hero-title {
+      font-size: clamp(34px, 4.6vw, 54px); line-height: 1.06; letter-spacing: -.038em;
+      font-weight: 660; margin: 0 0 16px; text-wrap: balance;
+    }
+    .hero-lead { color: var(--ink-2); font-size: 16.5px; line-height: 1.62; max-width: 56ch; margin: 0 0 12px; }
+    .hero-quote { color: var(--muted); font-size: 14.5px; font-style: italic; margin: 0 0 26px; max-width: 54ch; }
+    .hero-cta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    /* Right column: Portrait Glass Card + 3-Row Evidence Card (aminhamzah.com signature) */
+    .hero-visual { display: grid; gap: 14px; }
+    .portrait-card {
+      padding: 0; overflow: hidden; border-radius: var(--r-xl);
+      aspect-ratio: 4 / 3.6; position: relative; background: #edd5b8;
+    }
+    .portrait-card img {
+      width: 100%; height: 100%; object-fit: cover; object-position: center 10%; display: block;
+    }
+    .portrait-cap {
+      position: absolute; left: 12px; right: 12px; bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 12px; border-radius: var(--r);
+      background: rgb(252 252 250 / .88); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      border: 1px solid rgb(255 255 255 / .8); font-size: 12.5px;
+    }
+    .portrait-cap strong { color: var(--ink); font-weight: 650; }
+    .portrait-cap span { color: var(--muted); font-family: var(--mono); font-size: 11.5px; }
+
+    .evidence-card { padding: 18px 20px; }
+    .ev-list { margin: 0; padding: 0; display: grid; }
+    .ev-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+    .ev-row:first-child { padding-top: 0; }
+    .ev-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .ev-row dt { color: var(--muted); margin: 0; }
+    .ev-row dd { margin: 0; font-weight: 650; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* ---------- Editorial Section Headers (01..06) ---------- */
+    .sec-block { margin-top: 64px; scroll-margin-top: 86px; }
+    .sec-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .sec-kicker { font-family: var(--mono); font-size: 12px; font-weight: 650; color: var(--accent-strong); letter-spacing: .06em; text-transform: uppercase; margin: 0 0 4px; }
+    .sec-heading { font-size: 26px; letter-spacing: -.025em; font-weight: 650; margin: 0 0 6px; }
+    .sec-desc { color: var(--ink-2); margin: 0; max-width: 66ch; font-size: 15px; }
+
+    /* 01. Matrix */
+    .matrix { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+    .matrix li { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 8px 24px; padding: 18px 22px; align-items: baseline; }
+    .matrix li + li { border-top: 1px solid var(--line); }
+    .matrix strong { font-size: 15px; color: var(--ink); display: flex; align-items: center; gap: 9px; }
+    .matrix strong .ph { color: var(--accent); font-size: 18px; }
+    .matrix span { color: var(--ink-2); font-size: 14.5px; line-height: 1.55; }
+    @media (max-width: 720px) { .matrix li { grid-template-columns: 1fr; gap: 4px; } }
+
+    /* 02. Horizontal Career Timeline with Top Track (aminhamzah.com style) */
+    .journey { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; position: relative; }
+    @media (max-width: 1020px) { .journey { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .journey { grid-template-columns: 1fr; } }
+    .j-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+      padding: 20px 18px 18px; display: flex; flex-direction: column; gap: 6px; position: relative;
+    }
+    .j-card::before {
+      content: ""; width: 10px; height: 10px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft);
+      margin-bottom: 6px;
+    }
+    .j-date { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--accent-strong); }
+    .j-card h3 { font-size: 15.5px; margin: 0; }
+    .j-org { font-size: 13.5px; font-weight: 600; color: var(--ink-2); margin: 0; }
+    .j-detail { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin: 4px 0 0; }
+    .edu-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+    @media (max-width: 720px) { .edu-row { grid-template-columns: 1fr; } }
+    .edu-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 18px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .edu-card strong { font-size: 14.5px; display: block; }
+    .edu-card span { font-size: 13px; color: var(--muted); }
+
+    /* 03. Work Projects (Featured Case + Interactive Project Rows + Side-Project Tiles) */
+    .featured-case {
+      padding: 26px 28px; margin-bottom: 14px;
+      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: center;
+    }
+    @media (max-width: 860px) { .featured-case { grid-template-columns: 1fr; } }
+    .fc-tag { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--accent-strong); background: var(--accent-soft); padding: 3px 10px; border-radius: var(--pill); margin-bottom: 10px; }
+    .featured-case h3 { font-size: 21px; letter-spacing: -.02em; margin: 0 0 8px; }
+    .featured-case p { color: var(--ink-2); font-size: 14.5px; line-height: 1.6; margin: 0 0 14px; }
+    .fc-metrics { display: grid; gap: 10px; padding-left: 22px; border-left: 1px solid var(--line); }
+    @media (max-width: 860px) { .fc-metrics { padding-left: 0; border-left: 0; padding-top: 16px; border-top: 1px solid var(--line); } }
+    .fc-metric { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13.5px; }
+    .fc-metric span { color: var(--muted); }
+    .fc-metric strong { color: var(--ink); font-family: var(--mono); font-size: 13px; }
+
+    .prow-list { display: grid; gap: 8px; margin-bottom: 24px; }
+    .prow {
+      width: 100%; text-align: left; display: grid; grid-template-columns: 130px minmax(0, 1fr) auto;
+      gap: 8px 18px; align-items: center; padding: 15px 18px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+      color: var(--ink); font-weight: 500; cursor: pointer; min-height: 0;
+      transition: border-color .16s var(--ease), background .16s var(--ease), transform .12s var(--ease);
+    }
+    .prow:hover { background: var(--surface); border-color: var(--accent); color: var(--ink); transform: translateX(2px); }
+    .prow .pr-yr { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+    .prow .pr-main strong { display: block; font-size: 15px; font-weight: 630; color: var(--ink); }
+    .prow .pr-main small { display: block; font-size: 13px; color: var(--ink-2); font-weight: 400; margin-top: 2px; }
+    .prow .pr-cta { font-family: var(--mono); font-size: 12px; color: var(--accent-strong); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+    @media (max-width: 680px) { .prow { grid-template-columns: 1fr auto; } .prow .pr-yr { grid-column: 1 / -1; } }
+
+    /* Side-Project Tiles (2-column: QA Playground + Playwright Academy) */
+    .side-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+    @media (max-width: 820px) { .side-tiles { grid-template-columns: 1fr; } }
+    .side-tile {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl);
+      padding: 24px; display: flex; flex-direction: column; gap: 12px;
+      transition: border-color .16s var(--ease), box-shadow .16s var(--ease);
+    }
+    .side-tile:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+    .st-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .st-mark { width: 42px; height: 42px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-strong); display: grid; place-items: center; font-size: 22px; }
+    .st-host { font-family: var(--mono); font-size: 12px; color: var(--muted); padding: 3px 9px; border-radius: var(--pill); background: var(--surface-2); }
+    .side-tile h3 { font-size: 18px; margin: 0; }
+    .side-tile p { color: var(--ink-2); font-size: 14px; line-height: 1.55; margin: 0; }
+    .st-acts { margin-top: auto; padding-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Demo Accounts collapsible/card */
+    .learn-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+    .learn-chips li { font-size: 12.5px; color: var(--ink-2); padding: 3px 10px; border-radius: var(--pill); background: var(--surface-2); }
+    .accounts td, .accounts th { font-size: 14px; }
+    .accounts td:first-child, .accounts th:first-child { padding-left: 14px; }
+    .accounts code { white-space: nowrap; }
+
+    /* 04. Bugs & Quality Risks I Prevent (2-column cards, aminhamzah.com signature) */
+    .bugs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 780px) { .bugs-grid { grid-template-columns: 1fr; } }
+    .bug-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+      padding: 20px; display: grid; gap: 8px; align-content: start;
+    }
+    .bug-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .bug-card h3 { font-size: 15.5px; margin: 0; }
+    .bug-card p { font-size: 14px; color: var(--ink-2); line-height: 1.55; margin: 0; }
+    .bug-fix { font-size: 13px; color: var(--accent-strong); font-weight: 600; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+
+    /* 05. Toolkit & Certifications */
+    .toolkit-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+    @media (max-width: 860px) { .toolkit-grid { grid-template-columns: 1fr; } }
+    .tk-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; }
+    .tk-card h3 { font-size: 14.5px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+    .tk-card h3 .ph { color: var(--accent); font-size: 18px; }
+    .certs-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 720px) { .certs-grid { grid-template-columns: 1fr; } }
+    .certs-grid li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 16px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .certs-grid strong { display: block; font-size: 14px; color: var(--ink); }
+    .certs-grid small { font-size: 12.5px; color: var(--muted); }
+    .certs-grid .c-yr { font-family: var(--mono); font-size: 12px; color: var(--accent-strong); font-weight: 600; flex: none; }
+
+    /* 06. Contact + Back to top */
+    .contact-panel { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding: 28px; }
+    .contact-panel h2 { font-size: 22px; margin: 0 0 4px; }
+    .contact-panel p { margin: 0; color: var(--ink-2); max-width: 56ch; }
+    .contact-acts { display: flex; gap: 10px; flex-wrap: wrap; }
+    .back-top-row { display: flex; justify-content: flex-end; margin-top: 20px; }
+    .back-top { font-family: var(--mono); font-size: 12.5px; color: var(--muted); text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+    .back-top:hover { color: var(--accent-strong); }
+
+    /* Project Detail Modal */
+    dialog.proj-modal {
+      width: min(560px, calc(100vw - 24px)); padding: 0; border: 1px solid var(--line-strong);
+      border-radius: var(--r-xl); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop);
+    }
+    dialog.proj-modal::backdrop { background: rgb(27 31 36 / .42); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+    .pm-in { padding: 24px 26px; display: grid; gap: 14px; }
+    .pm-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .pm-close { min-height: 34px; width: 34px; padding: 0; border-radius: 50%; }
+    .pm-bullets { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; display: grid; gap: 6px; line-height: 1.55; }
+
+    /* Lite extras */
+    .lite-meta-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
+    .lite-exp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .lite-exp-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13.5px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .lite-exp-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+    .lite-exp-list strong { display: block; color: var(--ink); font-weight: 600; }
+    .lite-exp-list small { display: block; color: var(--muted); font-size: 12.5px; }
+    .lite-exp-list .yr { font-family: var(--mono); font-size: 12px; color: var(--accent-strong); font-weight: 600; white-space: nowrap; flex: none; }
+    .lite-contact-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    @media (max-width: 440px) { .lite-contact-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body class="has-lite-view">
+  <nav class="pg-bar" aria-label="Playground navigation" data-current="hub"></nav>
+  <script src="pg-nav.js"></script>
+
+  <!-- ==================== FULL MODE ==================== -->
+  <div id="view-full" class="view view-full">
+  <main class="container">
+    <!-- Hero (2-column: Left Editorial + Right Portrait & Evidence Card) -->
+    <section class="hero-grid" id="top" aria-labelledby="hero-title">
+      <div>
+        <div class="hero-badges">
+          <span class="hero-eyebrow" data-i18n="hero.eyebrow">OPEN TO QA COLLABORATIONS | JAKARTA</span>
+          <span class="status" id="status" role="status" data-i18n="status.checking">Checking server…</span>
+        </div>
+        <p class="hero-name">Tio Anggie Hizbullah · tiyurlab.com</p>
+        <h1 class="hero-title" id="hero-title" data-i18n="hero.title">SDET specializing in fintech &amp; automation systems</h1>
+        <p class="hero-lead" data-i18n="hero.lead">I build reliable test automation frameworks, streamline developer workflows, and leverage AI to reshape how software quality is engineered.</p>
+        <p class="hero-quote">“Great QA isn't about finding bugs—it's about building systems that prevent them.”</p>
+        <div class="hero-cta">
+          <a class="btn" href="#projects"><span data-i18n="hero.cta_work">View my work</span> <i class="ph ph-arrow-down" aria-hidden="true"></i></a>
+          <a class="btn secondary" href="#playground" data-i18n="hero.cta_pg">QA Playground</a>
+          <a class="btn ghost" id="hero-academy-link" href="/academy/"><span data-i18n="hero.cta_academy">Playwright Academy</span> <i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>
+        </div>
+      </div>
+
+      <aside class="hero-visual" aria-label="Portrait and key metrics">
+        <div class="card raised portrait-card">
+          <img src="assets/avatar-full.jpg" alt="Tio Anggie Hizbullah illustrated portrait" width="390" height="351">
+          <div class="portrait-cap">
+            <strong>Tio Anggie Hizbullah</strong>
+            <span>SDET · GoTo Group</span>
+          </div>
+        </div>
+        <div class="card raised evidence-card">
+          <dl class="ev-list">
+            <div class="ev-row"><dt data-i18n="ev.exp_k">Years in QA &amp; SDET</dt><dd data-i18n="ev.exp_v">11+ (since 2015)</dd></div>
+            <div class="ev-row"><dt data-i18n="ev.org_k">Fintech &amp; Tech</dt><dd>GoTo, Virgo, Otto, Kartuku</dd></div>
+            <div class="ev-row"><dt data-i18n="ev.focus_k">Core Testing Stack</dt><dd>Web, Mobile, API, gRPC, Load</dd></div>
+          </dl>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 01. What I Test -->
+    <section class="sec-block reveal" id="what-i-test" aria-labelledby="sec-01">
+      <div class="sec-top">
+        <div>
+          <p class="sec-kicker" data-i18n="s1.kicker">01 · What I Test</p>
+          <h2 class="sec-heading" id="sec-01" data-i18n="s1.title">End-to-end quality coverage from UI to API infrastructure</h2>
+          <p class="sec-desc" data-i18n="s1.desc">Preventing defects across financial products, digital payments, and high-scale applications.</p>
+        </div>
+      </div>
+      <ul class="matrix">
+        <li>
+          <strong><i class="ph ph-browsers" aria-hidden="true"></i><span data-i18n="s1.r1_k">Web &amp; Mobile UI</span></strong>
+          <span data-i18n="s1.r1_v">Maintainable E2E automation with Playwright, Appium (Android/iOS), Selenium, Cypress.io, and Katalon Studio using clean Page Object Models.</span>
+        </li>
+        <li>
+          <strong><i class="ph ph-plugs-connected" aria-hidden="true"></i><span data-i18n="s1.r2_k">API &amp; Protocols</span></strong>
+          <span data-i18n="s1.r2_v">REST API &amp; gRPC contract verification with Postman, Newman, Mocha &amp; Chai, plus HTTP service mocking via Mockoon.</span>
+        </li>
+        <li>
+          <strong><i class="ph ph-gauge" aria-hidden="true"></i><span data-i18n="s1.r3_k">Performance &amp; Load</span></strong>
+          <span data-i18n="s1.r3_v">Backend load and throughput validation using Gatling and Apache JMeter prior to production launches.</span>
+        </li>
+        <li>
+          <strong><i class="ph ph-git-branch" aria-hidden="true"></i><span data-i18n="s1.r4_k">QA Systems &amp; CI/CD</span></strong>
+          <span data-i18n="s1.r4_v">Jenkins pipeline quality gates, test management (Xray, AIO Test, Kiwi TCMS, Jira), SQL/MySQL checks, and AI-assisted QA workflows.</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 02. Professional Journey -->
+    <section class="sec-block reveal" id="journey" aria-labelledby="sec-02">
+      <div class="sec-top">
+        <div>
+          <p class="sec-kicker" data-i18n="s2.kicker">02 · Professional Journey</p>
+          <h2 class="sec-heading" id="sec-02" data-i18n="s2.title">11+ years across fintech, digital payments, &amp; telecom</h2>
+        </div>
+      </div>
+      <div class="journey">
+        <article class="j-card">
+          <span class="j-date" data-i18n="s2.c1_d">Jan 2024 – Present</span>
+          <h3>SDET</h3>
+          <p class="j-org">GoTo Group · Jakarta</p>
+          <p class="j-detail" data-i18n="s2.c1_p">Building reliable test automation frameworks (Java &amp; modern QA tooling) and improving developer quality workflows.</p>
+        </article>
+        <article class="j-card">
+          <span class="j-date" data-i18n="s2.c2_d">Jan 2022 – Oct 2023</span>
+          <h3>SDET (MiMo Team)</h3>
+          <p class="j-org">Virgo (PT Capital Net Indonesia)</p>
+          <p class="j-detail" data-i18n="s2.c2_p">Backend &amp; mobile (Android/iOS) automation, Gatling load tests, Mockoon mocks, Xray &amp; AIO Test, through QRIS launch.</p>
+        </article>
+        <article class="j-card">
+          <span class="j-date" data-i18n="s2.c3_d">Jan 2019 – Dec 2021</span>
+          <h3>Squad Lead &amp; Senior QA</h3>
+          <p class="j-org">Ottodigital Group</p>
+          <p class="j-detail" data-i18n="s2.c3_p">Led QA squad (2020–2021), built API automation (Postman/Newman, Mocha &amp; Chai), Appium Java mobile tests, and JMeter suites.</p>
+        </article>
+        <article class="j-card">
+          <span class="j-date" data-i18n="s2.c4_d">Feb 2015 – Jan 2019</span>
+          <h3>Senior QA &amp; QA Engineer</h3>
+          <p class="j-org">Ralali · Allegro · Kartuku · XL Axiata</p>
+          <p class="j-detail" data-i18n="s2.c4_p">Executed BAU, regression, test plans, and production release coordination across B2B marketplace, PrePaid payments, and telecom.</p>
+        </article>
+      </div>
+
+      <div class="edu-row">
+        <div class="edu-card">
+          <div><strong>Al Azhar Indonesia University</strong><span data-i18n="s2.edu1">Bachelor of Informatics Engineering</span></div>
+          <span class="j-date" data-i18n="s2.edu1_d">2023 – Present</span>
+        </div>
+        <div class="edu-card">
+          <div><strong>Universitas Gunadarma</strong><span data-i18n="s2.edu2">Associate's Degree, Informatics Management</span></div>
+          <span class="j-date">2011 – 2014</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03. Work Projects & Side Projects (Featured + Clickable Rows + 2 Side Tiles) -->
+    <section class="sec-block reveal" id="projects" aria-labelledby="sec-03">
+      <div class="sec-top">
+        <div>
+          <p class="sec-kicker" data-i18n="s3.kicker">03 · Work &amp; Side Projects</p>
+          <h2 class="sec-heading" id="sec-03" data-i18n="s3.title">Selected engineering work &amp; open QA sandboxes</h2>
+          <p class="sec-desc" data-i18n="s3.desc">Click any work row to inspect scope and tooling, or jump directly into QA Playground and Playwright Academy.</p>
+        </div>
+      </div>
+
+      <!-- Featured Work Case -->
+      <article class="card raised featured-case">
+        <div>
+          <span class="fc-tag" data-i18n="fc.tag">FEATURED · FINTECH PAYMENTS</span>
+          <h3 data-i18n="fc.title">MiMo (Money-In Money-Out) &amp; QRIS Launch Quality Engineering</h3>
+          <p data-i18n="fc.desc">End-to-end quality ownership at Virgo covering backend APIs, Android/iOS mobile automation, HTTP service mocking with Mockoon, and Gatling load testing ahead of production QRIS milestones.</p>
+          <ul class="learn-chips">
+            <li>Java</li><li>Appium (Android/iOS)</li><li>Postman API</li><li>Gatling</li><li>Mockoon</li><li>Xray &amp; AIO Test</li>
+          </ul>
+        </div>
+        <div class="fc-metrics">
+          <div class="fc-metric"><span data-i18n="fc.m1_k">Scope</span><strong>Backend + Android + iOS</strong></div>
+          <div class="fc-metric"><span data-i18n="fc.m2_k">Performance</span><strong>Gatling Load &amp; Stress</strong></div>
+          <div class="fc-metric"><span data-i18n="fc.m3_k">Isolation</span><strong>Mockoon HTTP Mocks</strong></div>
+          <div class="fc-metric"><span data-i18n="fc.m4_k">Release</span><strong>QRIS Production Launch</strong></div>
+        </div>
+      </article>
+
+      <!-- Clickable Project Rows -> opens #project-modal -->
+      <div class="prow-list" role="list">
+        <button type="button" class="prow" data-proj="goto" data-testid="prow-goto">
+          <span class="pr-yr" data-i18n="s2.c1_d">Jan 2024 – Present</span>
+          <span class="pr-main">
+            <strong>GoTo Group — SDET</strong>
+            <small data-i18n="pr.goto_s">Large-scale test automation systems, Java frameworks &amp; AI-assisted developer workflows</small>
+          </span>
+          <span class="pr-cta"><span data-i18n="pr.details">Details</span> <i class="ph ph-arrow-up-right" aria-hidden="true"></i></span>
+        </button>
+        <button type="button" class="prow" data-proj="virgo" data-testid="prow-virgo">
+          <span class="pr-yr">2022 – 2023</span>
+          <span class="pr-main">
+            <strong>Virgo — MiMo Team (SDET)</strong>
+            <small data-i18n="pr.virgo_s">Backend &amp; mobile automation, Gatling load testing, Mockoon mocking, Xray &amp; AIO Test</small>
+          </span>
+          <span class="pr-cta"><span data-i18n="pr.details">Details</span> <i class="ph ph-arrow-up-right" aria-hidden="true"></i></span>
+        </button>
+        <button type="button" class="prow" data-proj="otto" data-testid="prow-otto">
+          <span class="pr-yr">2019 – 2021</span>
+          <span class="pr-main">
+            <strong>Ottodigital Group — Squad Lead &amp; Senior QA</strong>
+            <small data-i18n="pr.otto_s">API automation (Postman/Newman, Mocha &amp; Chai), Appium Java, Kiwi TCMS &amp; JMeter</small>
+          </span>
+          <span class="pr-cta"><span data-i18n="pr.details">Details</span> <i class="ph ph-arrow-up-right" aria-hidden="true"></i></span>
+        </button>
+        <button type="button" class="prow" data-proj="early" data-testid="prow-early">
+          <span class="pr-yr">2015 – 2019</span>
+          <span class="pr-main">
+            <strong>Ralali · Allegro · Kartuku · PT XL Axiata</strong>
+            <small data-i18n="pr.early_s">B2B marketplace, PrePaid payment platform, and telecom BAU/regression release QA</small>
+          </span>
+          <span class="pr-cta"><span data-i18n="pr.details">Details</span> <i class="ph ph-arrow-up-right" aria-hidden="true"></i></span>
+        </button>
+      </div>
+
+      <!-- Side Projects: 2-Column Tiles (QA Playground + Playwright Academy) -->
+      <div id="playground" style="scroll-margin-top:86px;">
+        <div class="side-tiles">
+          <article class="side-tile">
+            <div class="st-head">
+              <span class="st-mark" aria-hidden="true"><i class="ph ph-flask"></i></span>
+              <span class="st-host">tiyurlab.com</span>
+            </div>
+            <h3>QA Playground</h3>
+            <p data-i18n="st.pg_p">Hands-on automation sandbox with 14 interactive UI challenges (Arena) plus TokoQA e-commerce app with full REST API, OpenAPI 3.1 Spec, and API Lab.</p>
+            <ul class="learn-chips"><li>14-Challenge Arena</li><li>TokoQA UI + API</li><li>OpenAPI 3.1</li><li>API Lab</li></ul>
+            <div class="st-acts">
+              <a class="btn sm" href="arena.html"><span data-i18n="s3.arena_btn">Open Arena</span> <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+              <a class="btn secondary sm" href="login-toko.html" data-i18n="s3.btn_app">Open TokoQA</a>
+              <a class="btn ghost sm" href="api.html?p=toko" data-i18n="s3.btn_api">API Lab</a>
+              <a class="btn ghost sm" href="spec.html?p=toko">API Spec</a>
+            </div>
+          </article>
+
+          <article class="side-tile">
+            <div class="st-head">
+              <span class="st-mark" aria-hidden="true"><i class="ph ph-graduation-cap"></i></span>
+              <span class="st-host">playwright.tiyurlab.com</span>
+            </div>
+            <h3>Playwright Academy</h3>
+            <p data-i18n="st.ac_p">17-module self-paced Playwright curriculum across 4 phases — from setup &amp; locators to POM, API testing, CI/CD, and AI/MCP in TypeScript or Python.</p>
+            <ul class="learn-chips"><li>17 Modules</li><li>TS &amp; Python</li><li>Cheatsheet</li><li>Progress Tracker</li></ul>
+            <div class="st-acts">
+              <a class="btn sm" id="tile-academy-link" href="/academy/"><span data-i18n="st.ac_btn">Open Academy</span> <i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>
+              <a class="btn secondary sm" href="/mulai" data-i18n="s3.banner_btn">Setup Guide</a>
+              <a class="btn ghost sm" href="/cheatsheet">Cheatsheet</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- Demo Accounts Table -->
+        <h3 style="font-size: 15.5px; margin: 18px 0 6px;" data-i18n="s3.acc_t">TokoQA Demo Accounts</h3>
+        <p class="muted" style="margin: 0 0 10px; font-size: 13.5px;" data-i18n="s3.acc_p">Practice data is isolated per session; admin sees orders from all customers. Do not enter real personal information.</p>
+        <div class="table-wrap">
+          <table class="accounts" role="table">
+            <thead role="rowgroup"><tr role="row"><th role="columnheader" data-i18n="s3.th_proj">Project</th><th role="columnheader">Username</th><th role="columnheader">Password</th><th role="columnheader" data-i18n="s3.th_after">After login</th></tr></thead>
+            <tbody role="rowgroup">
+              <tr role="row"><td role="cell">TokoQA</td><td role="cell"><code>customer</code></td><td role="cell"><code>rahasia123</code></td><td role="cell" data-i18n="s3.acc_cust">Storefront: shop, checkout, My Orders</td></tr>
+              <tr role="row"><td role="cell">TokoQA</td><td role="cell"><code>admin</code></td><td role="cell"><code>admin123</code></td><td role="cell" data-i18n="s3.acc_adm">Admin dashboard: process orders, restock products, manage coupons</td></tr>
+              <tr role="row"><td role="cell">TokoQA</td><td role="cell"><code>terkunci</code></td><td role="cell"><code>rahasia123</code></td><td role="cell" data-i18n="s3.acc_lock">Always rejected with 403 (negative test)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04. Bugs & Risks I Prevent (2-column cards, aminhamzah.com signature) -->
+    <section class="sec-block reveal" id="bugs" aria-labelledby="sec-04">
+      <div class="sec-top">
+        <div>
+          <p class="sec-kicker" data-i18n="b.kicker">04 · Quality Risks I Catch</p>
+          <h2 class="sec-heading" id="sec-04" data-i18n="b.title">Failure patterns I design automated checks against</h2>
+        </div>
+      </div>
+      <div class="bugs-grid">
+        <article class="bug-card">
+          <div class="bug-top"><h3 data-i18n="b.c1_t">RBAC &amp; Privilege Boundary Leaks</h3><span class="chip bad">Security</span></div>
+          <p data-i18n="b.c1_p">Role checks enforced only in the UI leave admin endpoints exposed to regular user tokens or cross-account order lookups.</p>
+          <span class="bug-fix"><i class="ph ph-shield-check" aria-hidden="true"></i><span data-i18n="b.c1_f">Automated 401/403 API contract assertions on every privileged route</span></span>
+        </article>
+        <article class="bug-card">
+          <div class="bug-top"><h3 data-i18n="b.c2_t">Checkout, Stock &amp; Coupon Edge Cases</h3><span class="chip warn">Fintech</span></div>
+          <p data-i18n="b.c2_p">Race conditions on stock deduction, expired promos still applying, or cancelled orders failing to restore inventory accurately.</p>
+          <span class="bug-fix"><i class="ph ph-shield-check" aria-hidden="true"></i><span data-i18n="b.c2_f">End-to-end lifecycle tests verifying stock deltas before &amp; after cancel</span></span>
+        </article>
+        <article class="bug-card">
+          <div class="bug-top"><h3 data-i18n="b.c3_t">API Payload &amp; Contract Drift</h3><span class="chip info">Contract</span></div>
+          <p data-i18n="b.c3_p">Silent breaking changes between backend JSON responses and frontend consumers causing runtime TypeErrors in production.</p>
+          <span class="bug-fix"><i class="ph ph-shield-check" aria-hidden="true"></i><span data-i18n="b.c3_f">Schema validation against OpenAPI 3.1 + Mockoon contract stubs</span></span>
+        </article>
+        <article class="bug-card">
+          <div class="bug-top"><h3 data-i18n="b.c4_t">Latency Spikes Under Peak Traffic</h3><span class="chip accent">Load</span></div>
+          <p data-i18n="b.c4_p">Endpoints that pass functional QA locally but degrade or time out when concurrent payment traffic hits production.</p>
+          <span class="bug-fix"><i class="ph ph-shield-check" aria-hidden="true"></i><span data-i18n="b.c4_f">Pre-release Gatling &amp; JMeter load benchmarks with SLO thresholds</span></span>
+        </article>
+      </div>
+    </section>
+
+    <!-- 05. Toolkit & Certifications -->
+    <section class="sec-block reveal" id="toolkit" aria-labelledby="sec-05">
+      <div class="sec-top">
+        <div>
+          <p class="sec-kicker" data-i18n="s4.kicker">05 · Toolkit &amp; Certifications</p>
+          <h2 class="sec-heading" id="sec-05" data-i18n="s4.title">Tools I test with every day</h2>
+        </div>
+      </div>
+      <div class="toolkit-grid">
+        <div class="tk-card">
+          <h3><i class="ph ph-code" aria-hidden="true"></i><span data-i18n="s4.g1">Automation &amp; Languages</span></h3>
+          <ul class="learn-chips">
+            <li>Java</li><li>Kotlin</li><li>JavaScript</li><li>Playwright</li><li>Appium</li><li>Selenium</li><li>Cypress.io</li><li>Katalon Studio</li><li>Mocha &amp; Chai</li>
+          </ul>
+        </div>
+        <div class="tk-card">
+          <h3><i class="ph ph-lightning" aria-hidden="true"></i><span data-i18n="s4.g2">API, Load &amp; Data</span></h3>
+          <ul class="learn-chips">
+            <li>Postman</li><li>Newman</li><li>gRPC</li><li>Mockoon</li><li>Gatling</li><li>JMeter</li><li>SQL / MySQL</li>
+          </ul>
+        </div>
+        <div class="tk-card">
+          <h3><i class="ph ph-wrench" aria-hidden="true"></i><span data-i18n="s4.g3">CI/CD, Management &amp; AI</span></h3>
+          <ul class="learn-chips">
+            <li>Jenkins</li><li>Jira</li><li>Confluence</li><li>Xray</li><li>AIO Test</li><li>Kiwi TCMS</li><li>GitHub Copilot</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 style="font-size: 16px; margin: 20px 0 10px;" data-i18n="s4.cert_t">Licenses &amp; Certifications</h3>
+      <ul class="certs-grid">
+        <li><div><strong>ISTQB Foundation Level (CTFL) V4.0</strong><small>Udemy</small></div><span class="c-yr">2026</span></li>
+        <li><div><strong>Self Leadership</strong><small>Blanchard</small></div><span class="c-yr">2025</span></li>
+        <li><div><strong>API Testing Foundations</strong><small>LinkedIn</small></div><span class="c-yr">2022</span></li>
+        <li><div><strong>Java Course</strong><small>Sololearn</small></div><span class="c-yr">2021</span></li>
+        <li><div><strong>Java BootCamp Batch 32</strong><small>Xsis Academy</small></div><span class="c-yr">2015</span></li>
+        <li><div><strong>Oracle: SQL &amp; Extended SQL</strong><small>Universitas Gunadarma</small></div><span class="c-yr">2014</span></li>
+      </ul>
+    </section>
+
+    <!-- 06. Contact -->
+    <section class="sec-block reveal" id="contact" aria-labelledby="sec-06">
+      <div class="card raised contact-panel">
+        <div>
+          <p class="sec-kicker" style="margin-bottom: 4px;" data-i18n="s5.kicker">06 · Contact</p>
+          <h2 id="sec-06" data-i18n="s5.title">Open to QA &amp; engineering collaborations</h2>
+          <p data-i18n="s5.desc">Happy to discuss test automation frameworks, developer workflows, AI in software quality, or collaborative projects.</p>
+        </div>
+        <div class="contact-acts">
+          <a class="btn" href="https://www.linkedin.com/in/tioube" target="_blank" rel="noopener"><i class="ph ph-linkedin-logo" aria-hidden="true"></i>LinkedIn</a>
+          <a class="btn secondary" href="mailto:tyoube@hotmail.com"><i class="ph ph-envelope-simple" aria-hidden="true"></i><span data-i18n="s5.email">Send Email</span></a>
+        </div>
+      </div>
+      <div class="back-top-row">
+        <a class="back-top" href="#top"><i class="ph ph-arrow-up" aria-hidden="true"></i><span data-i18n="back_top">Back to top</span></a>
+      </div>
+    </section>
+  </main>
+  </div>
+
+  <!-- Project Detail Modal (aminhamzah.com interactive pattern) -->
+  <dialog class="proj-modal" id="project-modal" aria-labelledby="pm-title">
+    <div class="pm-in">
+      <div class="pm-top">
+        <div>
+          <span class="j-date" id="pm-date"></span>
+          <h2 id="pm-title" style="font-size:20px;margin:2px 0 0;"></h2>
+          <p class="muted" id="pm-org" style="margin:2px 0 0;"></p>
+        </div>
+        <button type="button" class="secondary pm-close" id="pm-close" aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+      </div>
+      <ul class="pm-bullets" id="pm-bullets"></ul>
+      <ul class="learn-chips" id="pm-tags"></ul>
+    </div>
+  </dialog>
+
+  <!-- ==================== LITE MODE (520px 2-Card Layout ala aminhamzah.com) ==================== -->
+  <div id="view-lite" class="view view-lite">
+    <main class="lite-main">
+      <!-- Card 1: Profile & How I Work -->
+      <section class="lite-card lite-profile" aria-labelledby="lite-title">
+        <div class="lite-top">
+          <span class="lite-brand-mark has-img" style="width:60px;height:60px;"><img src="assets/logo.png" alt="Tio Anggie Hizbullah" width="60" height="60"></span>
+          <div class="lite-controls">
+            <div class="lang-switch" role="group" aria-label="Language">
+              <button type="button" data-lang="en" data-testid="lite-lang-en" aria-pressed="true">EN</button>
+              <button type="button" data-lang="id" data-testid="lite-lang-id" aria-pressed="false">ID</button>
+            </div>
+            <div class="mode-switch" role="group" aria-label="Display mode">
+              <button type="button" data-mode="lite" data-testid="lite-mode-lite" aria-pressed="true">Lite</button>
+              <button type="button" data-mode="full" data-testid="lite-mode-full" aria-pressed="false">Full</button>
+            </div>
+          </div>
+        </div>
+
+        <h1 class="lite-title" id="lite-title">Tio Anggie Hizbullah</h1>
+        <p class="lite-sub">SDET · GoTo Group · Jakarta, Indonesia</p>
+        <div class="lite-meta-row">
+          <span class="chip accent" data-i18n="lite.chip">Open to QA collaborations</span>
+          <span class="status" id="status-lite" role="status" data-i18n="status.checking">Checking server…</span>
+        </div>
+
+        <p class="lite-bio" data-i18n="lite.bio1">SDET passionate about building maintainable automation frameworks, improving developer workflows, and using AI to elevate software quality.</p>
+        <p class="lite-bio" style="margin-top: -8px;">“Great QA isn't about finding bugs—it's about building systems that prevent them.”</p>
+
+        <div class="lite-actions">
+          <a class="btn" href="arena.html"><span data-i18n="s3.arena_btn">Open Arena</span> <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+          <a class="lite-ico-btn" href="login-toko.html" aria-label="Open TokoQA" title="TokoQA"><i class="ph ph-storefront" aria-hidden="true"></i></a>
+          <a class="lite-ico-btn" id="lite-ac-ico" href="/academy/" aria-label="Open Playwright Academy" title="Playwright Academy"><i class="ph ph-graduation-cap" aria-hidden="true"></i></a>
+          <a class="lite-ico-btn" href="https://www.linkedin.com/in/tioube" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><i class="ph ph-linkedin-logo" aria-hidden="true"></i></a>
+          <a class="lite-ico-btn" href="mailto:tyoube@hotmail.com" aria-label="Email" title="Email"><i class="ph ph-envelope-simple" aria-hidden="true"></i></a>
+        </div>
+
+        <a href="./" class="lite-full-link" data-set-mode="full" data-testid="lite-to-full" data-i18n="lite.to_full">Want the details? See the full version →</a>
+
+        <hr class="lite-divider">
+        <p class="lite-sec-label" data-i18n="lite.how_t">How I work</p>
+        <ol class="lite-steps">
+          <li data-i18n-html="lite.step1"><span><strong>Prevent bugs by design</strong> — build quality guardrails into the engineering system, not just catch defects late.</span></li>
+          <li data-i18n-html="lite.step2"><span><strong>Maintainable automation</strong> — clean frameworks that teams genuinely adopt and can sustain.</span></li>
+          <li data-i18n-html="lite.step3"><span><strong>Faster AI-assisted workflows</strong> — eliminate repetitive work so engineers focus on hard problems.</span></li>
+        </ol>
+      </section>
+
+      <!-- Card 2: Condensed Experience, Side Projects, Toolkit & Contact -->
+      <section class="lite-card lite-resume" aria-label="Condensed profile and projects">
+        <p class="lite-sec-label" data-i18n="lite.exp_t">Experience</p>
+        <ul class="lite-exp-list">
+          <li><div><strong>GoTo Group</strong><small>Software Development Engineer in Test</small></div><span class="yr" data-i18n="lite.yr1">2024 – now</span></li>
+          <li><div><strong>Virgo (PT Capital Net Indonesia)</strong><small>SDET · MiMo Team</small></div><span class="yr">2022 – 2023</span></li>
+          <li><div><strong>Ottodigital Group</strong><small>Squad Lead &amp; Senior Software QA</small></div><span class="yr">2019 – 2021</span></li>
+          <li><div><strong>Ralali · Allegro · Kartuku · XL Axiata</strong><small>Senior QA &amp; Software QA Engineer</small></div><span class="yr">2015 – 2019</span></li>
+        </ul>
+
+        <hr class="lite-divider">
+        <p class="lite-sec-label" data-i18n="lite.sp_t">Side projects</p>
+        <ul class="lite-list">
+          <li>
+            <a class="lite-row" id="lite-academy-link" href="/academy/">
+              <span class="lite-row-left"><i class="ph ph-graduation-cap" aria-hidden="true"></i><span><strong>Playwright Academy</strong><small data-i18n="lite.a0_s">17-module curriculum (playwright.tiyurlab.com)</small></span></span>
+              <i class="ph ph-arrow-up-right lite-row-arrow" aria-hidden="true"></i>
+            </a>
+          </li>
+          <li>
+            <a class="lite-row" href="arena.html">
+              <span class="lite-row-left"><i class="ph ph-cursor-click" aria-hidden="true"></i><span><strong data-i18n="lite.a1_t">14-Challenge Arena</strong><small data-i18n="lite.a1_s">Brief, practice area, &amp; Playwright scripts</small></span></span>
+              <i class="ph ph-arrow-up-right lite-row-arrow" aria-hidden="true"></i>
+            </a>
+          </li>
+          <li>
+            <a class="lite-row" href="login-toko.html">
+              <span class="lite-row-left"><i class="ph ph-storefront" aria-hidden="true"></i><span><strong>TokoQA (UI + API)</strong><small data-i18n="lite.a2_s">Shopping, checkout, &amp; admin dashboard</small></span></span>
+              <i class="ph ph-arrow-up-right lite-row-arrow" aria-hidden="true"></i>
+            </a>
+          </li>
+          <li>
+            <a class="lite-row" href="spec.html?p=toko">
+              <span class="lite-row-left"><i class="ph ph-scroll" aria-hidden="true"></i><span><strong>API Spec &amp; API Lab</strong><small data-i18n="lite.a3_s">OpenAPI 3.1 contract + interactive API runner</small></span></span>
+              <i class="ph ph-arrow-up-right lite-row-arrow" aria-hidden="true"></i>
+            </a>
+          </li>
+        </ul>
+
+        <hr class="lite-divider">
+        <p class="lite-sec-label" data-i18n="lite.tk_t">Toolkit &amp; Certifications</p>
+        <dl class="lite-creds">
+          <div class="lite-cred"><dt>Automation</dt><dd>Java · Kotlin · Playwright · Appium</dd></div>
+          <div class="lite-cred"><dt>API &amp; Load</dt><dd>Postman · gRPC · Gatling · JMeter</dd></div>
+          <div class="lite-cred"><dt data-i18n="lite.cert_k">Certifications</dt><dd>ISTQB CTFL v4.0 · Self Leadership</dd></div>
+        </dl>
+
+        <hr class="lite-divider">
+        <p class="lite-sec-label" data-i18n="s3.acc_t">TokoQA Demo Accounts</p>
+        <dl class="lite-creds">
+          <div class="lite-cred"><dt>Customer</dt><dd>customer / rahasia123</dd></div>
+          <div class="lite-cred"><dt>Admin</dt><dd>admin / admin123</dd></div>
+          <div class="lite-cred"><dt data-i18n="lite.lock_k">Locked (403)</dt><dd>terkunci / rahasia123</dd></div>
+        </dl>
+
+        <hr class="lite-divider">
+        <p class="lite-sec-label" data-i18n="lite.contact_t">Open to QA collaborations</p>
+        <div class="lite-contact-row">
+          <a class="btn sm" href="https://www.linkedin.com/in/tioube" target="_blank" rel="noopener"><i class="ph ph-linkedin-logo" aria-hidden="true"></i>LinkedIn</a>
+          <a class="btn secondary sm" href="mailto:tyoube@hotmail.com"><i class="ph ph-envelope-simple" aria-hidden="true"></i><span data-i18n="s5.email">Send Email</span></a>
+        </div>
+      </section>
+
+      <p class="lite-foot-note" data-i18n="lite.foot">Lite Mode · Light Theme · tiyurlab.com</p>
+    </main>
+  </div>
+
+  <script>
+    const PROJECTS = {
+      goto: {
+        date: { en: 'Jan 2024 – Present', id: 'Jan 2024 – Sekarang' },
+        title: 'Software Development Engineer in Test',
+        org: 'GoTo Group · Jakarta, Indonesia',
+        bullets: {
+          en: [
+            'Build and maintain reliable test automation frameworks for large-scale production applications.',
+            'Streamline developer testing workflows and integrate quality checks into CI pipelines.',
+            'Apply AI-assisted tooling to accelerate test design and reduce repetitive QA work.',
+          ],
+          id: [
+            'Membangun dan menjaga automation framework yang andal untuk aplikasi produksi berskala besar.',
+            'Menyederhanakan developer workflow dan mengintegrasikan quality gate di pipeline CI.',
+            'Memanfaatkan alat berbantuan AI untuk mempercepat perancangan test dan memangkas kerja berulang.',
+          ],
+        },
+        tags: ['Java', 'Test Automation', 'CI/CD', 'AI for QA'],
+      },
+      virgo: {
+        date: { en: 'Jan 2022 – Oct 2023', id: 'Jan 2022 – Okt 2023' },
+        title: 'SDET — MiMo (Money-In Money-Out) Team',
+        org: 'Virgo (PT Capital Net Indonesia) · Jakarta',
+        bullets: {
+          en: [
+            'Built and maintained backend and mobile (Android / iOS) test automation suites.',
+            'Executed performance and load testing using Gatling prior to production releases (including QRIS launch).',
+            'Created HTTP request mocks with Mockoon and tracked defects via Xray and AIO Test.',
+            'Coordinated test plans, BAU/regression runs, and production deployment readiness across teams.',
+          ],
+          id: [
+            'Membangun dan memelihara automation test untuk backend dan mobile (Android / iOS).',
+            'Menjalankan performance & load test dengan Gatling menjelang rilis produksi (termasuk peluncuran QRIS).',
+            'Membuat HTTP mock dengan Mockoon serta mengelola defect dan test case di Xray & AIO Test.',
+            'Berkoordinasi lintas tim untuk test plan, regresi BAU, dan kesiapan rilis produksi.',
+          ],
+        },
+        tags: ['Java', 'Postman API', 'Appium', 'Gatling', 'Mockoon', 'Xray', 'AIO Test'],
+      },
+      otto: {
+        date: { en: 'Jan 2019 – Dec 2021', id: 'Jan 2019 – Des 2021' },
+        title: 'Squad Lead & Senior Software QA Engineer',
+        org: 'Ottodigital Group · Greater Jakarta',
+        bullets: {
+          en: [
+            'Led QA squad (Dec 2020 – Dec 2021) driving test coverage and release quality across payment products.',
+            'Researched and developed API automation using Postman + Newman as well as Mocha & Chai.',
+            'Built mobile test automation using Appium with Java.',
+            'Managed test cases in Kiwi TCMS and executed MySQL database & JMeter testing.',
+          ],
+          id: [
+            'Memimpin squad QA (Des 2020 – Des 2021) menjaga cakupan pengujian dan kualitas rilis produk pembayaran.',
+            'Meriset dan membangun automation API memakai Postman + Newman serta Mocha & Chai.',
+            'Mengembangkan mobile automation test menggunakan Appium dengan Java.',
+            'Mengelola test case di Kiwi TCMS serta pengujian database MySQL dan JMeter.',
+          ],
+        },
+        tags: ['Postman', 'Newman', 'Mocha & Chai', 'JavaScript', 'Appium', 'Java', 'JMeter', 'Kiwi TCMS'],
+      },
+      early: {
+        date: { en: 'Feb 2015 – Jan 2019', id: 'Feb 2015 – Jan 2019' },
+        title: 'Senior QA & Software QA Engineer',
+        org: 'Ralali.com · Allegro Development · Kartuku · PT XL Axiata',
+        bullets: {
+          en: [
+            'Executed scenario, BAU, and regression testing across B2B marketplace, PrePaid payments, and telecom.',
+            'Established software test plans, structured test cases, and defect tracking workflows.',
+            'Handled test environment deployments and coordinated production releases with product & operations.',
+          ],
+          id: [
+            'Menjalankan scenario test, BAU, dan regresi di B2B marketplace, sistem pembayaran PrePaid, dan telekomunikasi.',
+            'Menyusun test plan, test case terstruktur, serta pelacakan defect secara disiplin.',
+            'Menangani deployment ke environment testing dan koordinasi rilis produksi bersama tim operasi.',
+          ],
+        },
+        tags: ['Test Planning', 'Regression Testing', 'PrePaid Payments', 'SQL', 'Release QA'],
+      },
+    };
+
+    window.PG?.registerI18n({
+      en: {
+        'page.title': 'Tio Anggie Hizbullah — SDET & QA Playground | tiyurlab.com',
+        'hero.eyebrow': 'OPEN TO QA COLLABORATIONS | JAKARTA',
+        'hero.title': 'SDET specializing in fintech & automation systems',
+        'hero.lead': 'I build reliable test automation frameworks, streamline developer workflows, and leverage AI to reshape how software quality is engineered.',
+        'hero.cta_work': 'View my work',
+        'hero.cta_pg': 'QA Playground',
+        'hero.cta_academy': 'Playwright Academy',
+        'ev.exp_k': 'Years in QA & SDET',
+        'ev.exp_v': '11+ (since 2015)',
+        'ev.org_k': 'Fintech & Tech',
+        'ev.focus_k': 'Core Testing Stack',
+        's1.kicker': '01 · What I Test',
+        's1.title': 'End-to-end quality coverage from UI to API infrastructure',
+        's1.desc': 'Preventing defects across financial products, digital payments, and high-scale applications.',
+        's1.r1_k': 'Web & Mobile UI',
+        's1.r1_v': 'Maintainable E2E automation with Playwright, Appium (Android/iOS), Selenium, Cypress.io, and Katalon Studio using clean Page Object Models.',
+        's1.r2_k': 'API & Protocols',
+        's1.r2_v': 'REST API & gRPC contract verification with Postman, Newman, Mocha & Chai, plus HTTP service mocking via Mockoon.',
+        's1.r3_k': 'Performance & Load',
+        's1.r3_v': 'Backend load and throughput validation using Gatling and Apache JMeter prior to production launches.',
+        's1.r4_k': 'QA Systems & CI/CD',
+        's1.r4_v': 'Jenkins pipeline quality gates, test management (Xray, AIO Test, Kiwi TCMS, Jira), SQL/MySQL checks, and AI-assisted QA workflows.',
+        's2.kicker': '02 · Professional Journey',
+        's2.title': '11+ years across fintech, digital payments, & telecom',
+        's2.c1_d': 'Jan 2024 – Present',
+        's2.c1_p': 'Building reliable test automation frameworks (Java & modern QA tooling) and improving developer quality workflows.',
+        's2.c2_d': 'Jan 2022 – Oct 2023',
+        's2.c2_p': 'Backend & mobile (Android/iOS) automation, Gatling load tests, Mockoon mocks, Xray & AIO Test, through QRIS launch.',
+        's2.c3_d': 'Jan 2019 – Dec 2021',
+        's2.c3_p': 'Led QA squad (2020–2021), built API automation (Postman/Newman, Mocha & Chai), Appium Java mobile tests, and JMeter suites.',
+        's2.c4_d': 'Feb 2015 – Jan 2019',
+        's2.c4_p': 'Executed BAU, regression, test plans, and production release coordination across B2B marketplace, PrePaid payments, and telecom.',
+        's2.edu1': 'Bachelor of Informatics Engineering',
+        's2.edu1_d': '2023 – Present',
+        's2.edu2': "Associate's Degree, Informatics Management",
+        's3.kicker': '03 · Work & Side Projects',
+        's3.title': 'Selected engineering work & open QA sandboxes',
+        's3.desc': 'Click any work row to inspect scope and tooling, or jump directly into QA Playground and Playwright Academy.',
+        'fc.tag': 'FEATURED · FINTECH PAYMENTS',
+        'fc.title': 'MiMo (Money-In Money-Out) & QRIS Launch Quality Engineering',
+        'fc.desc': 'End-to-end quality ownership at Virgo covering backend APIs, Android/iOS mobile automation, HTTP service mocking with Mockoon, and Gatling load testing ahead of production QRIS milestones.',
+        'fc.m1_k': 'Scope',
+        'fc.m2_k': 'Performance',
+        'fc.m3_k': 'Isolation',
+        'fc.m4_k': 'Release',
+        'pr.goto_s': 'Large-scale test automation systems, Java frameworks & AI-assisted developer workflows',
+        'pr.virgo_s': 'Backend & mobile automation, Gatling load testing, Mockoon mocking, Xray & AIO Test',
+        'pr.otto_s': 'API automation (Postman/Newman, Mocha & Chai), Appium Java, Kiwi TCMS & JMeter',
+        'pr.early_s': 'B2B marketplace, PrePaid payment platform, and telecom BAU/regression release QA',
+        'pr.details': 'Details',
+        'st.pg_p': 'Hands-on automation sandbox with 14 interactive UI challenges (Arena) plus TokoQA e-commerce app with full REST API, OpenAPI 3.1 Spec, and API Lab.',
+        'st.ac_p': '17-module self-paced Playwright curriculum across 4 phases — from setup & locators to POM, API testing, CI/CD, and AI/MCP in TypeScript or Python.',
+        'st.ac_btn': 'Open Academy',
+        's3.arena_btn': 'Open Arena',
+        's3.btn_app': 'Open TokoQA',
+        's3.btn_api': 'API Lab',
+        's3.banner_btn': 'Setup Guide',
+        's3.acc_t': 'TokoQA Demo Accounts',
+        's3.acc_p': 'Practice data is isolated per session; admin sees orders from all customers. Do not enter real personal information.',
+        's3.th_proj': 'Project',
+        's3.th_after': 'After login',
+        's3.acc_cust': 'Storefront: shop, checkout, My Orders',
+        's3.acc_adm': 'Admin dashboard: process orders, restock products, manage coupons',
+        's3.acc_lock': 'Always rejected with 403 (negative test)',
+        'b.kicker': '04 · Quality Risks I Catch',
+        'b.title': 'Failure patterns I design automated checks against',
+        'b.c1_t': 'RBAC & Privilege Boundary Leaks',
+        'b.c1_p': 'Role checks enforced only in the UI leave admin endpoints exposed to regular user tokens or cross-account order lookups.',
+        'b.c1_f': 'Automated 401/403 API contract assertions on every privileged route',
+        'b.c2_t': 'Checkout, Stock & Coupon Edge Cases',
+        'b.c2_p': 'Race conditions on stock deduction, expired promos still applying, or cancelled orders failing to restore inventory accurately.',
+        'b.c2_f': 'End-to-end lifecycle tests verifying stock deltas before & after cancel',
+        'b.c3_t': 'API Payload & Contract Drift',
+        'b.c3_p': 'Silent breaking changes between backend JSON responses and frontend consumers causing runtime TypeErrors in production.',
+        'b.c3_f': 'Schema validation against OpenAPI 3.1 + Mockoon contract stubs',
+        'b.c4_t': 'Latency Spikes Under Peak Traffic',
+        'b.c4_p': 'Endpoints that pass functional QA locally but degrade or time out when concurrent payment traffic hits production.',
+        'b.c4_f': 'Pre-release Gatling & JMeter load benchmarks with SLO thresholds',
+        's4.kicker': '05 · Toolkit & Certifications',
+        's4.title': 'Tools I test with every day',
+        's4.g1': 'Automation & Languages',
+        's4.g2': 'API, Load & Data',
+        's4.g3': 'CI/CD, Management & AI',
+        's4.cert_t': 'Licenses & Certifications',
+        's5.kicker': '06 · Contact',
+        's5.title': 'Open to QA & engineering collaborations',
+        's5.desc': 'Happy to discuss test automation frameworks, developer workflows, AI in software quality, or collaborative projects.',
+        's5.email': 'Send Email',
+        'back_top': 'Back to top',
+        'lite.chip': 'Open to QA collaborations',
+        'lite.bio1': 'SDET passionate about building maintainable automation frameworks, improving developer workflows, and using AI to elevate software quality.',
+        'lite.to_full': 'Want the details? See the full version →',
+        'lite.how_t': 'How I work',
+        'lite.step1': '<span><strong>Prevent bugs by design</strong> — build quality guardrails into the engineering system, not just catch defects late.</span>',
+        'lite.step2': '<span><strong>Maintainable automation</strong> — clean frameworks that teams genuinely adopt and can sustain.</span>',
+        'lite.step3': '<span><strong>Faster AI-assisted workflows</strong> — eliminate repetitive work so engineers focus on hard problems.</span>',
+        'lite.exp_t': 'Experience',
+        'lite.yr1': '2024 – now',
+        'lite.sp_t': 'Side projects',
+        'lite.a0_s': '17-module curriculum (playwright.tiyurlab.com)',
+        'lite.a1_t': '14-Challenge Arena',
+        'lite.a1_s': 'Brief, practice area, & Playwright scripts',
+        'lite.a2_s': 'Shopping, checkout, & admin dashboard',
+        'lite.a3_s': 'OpenAPI 3.1 contract + interactive API runner',
+        'lite.tk_t': 'Toolkit & Certifications',
+        'lite.cert_k': 'Certifications',
+        'lite.lock_k': 'Locked (403)',
+        'lite.contact_t': 'Open to QA collaborations',
+        'lite.foot': 'Lite Mode · Light Theme · tiyurlab.com',
+      },
+      id: {
+        'page.title': 'Tio Anggie Hizbullah — SDET & QA Playground | tiyurlab.com',
+        'hero.eyebrow': 'TERBUKA UNTUK KOLABORASI QA | JAKARTA',
+        'hero.title': 'SDET spesialis sistem fintech & otomasi kualitas',
+        'hero.lead': 'Saya membangun automation framework yang andal, menyederhanakan developer workflow, dan memanfaatkan AI untuk meningkatkan kualitas software.',
+        'hero.cta_work': 'Lihat pengalaman',
+        'hero.cta_pg': 'QA Playground',
+        'hero.cta_academy': 'Playwright Academy',
+        'ev.exp_k': 'Pengalaman QA & SDET',
+        'ev.exp_v': '11+ tahun (sejak 2015)',
+        'ev.org_k': 'Fintech & Tech',
+        'ev.focus_k': 'Fokus Pengujian',
+        's1.kicker': '01 · Yang Saya Uji',
+        's1.title': 'Cakupan kualitas menyeluruh dari UI hingga infrastruktur API',
+        's1.desc': 'Mencegah defect pada produk finansial, pembayaran digital, dan aplikasi berskala besar.',
+        's1.r1_k': 'Web & Mobile UI',
+        's1.r1_v': 'Automation E2E yang mudah dirawat dengan Playwright, Appium (Android/iOS), Selenium, Cypress.io, dan Katalon Studio berpola Page Object Model.',
+        's1.r2_k': 'API & Protokol',
+        's1.r2_v': 'Verifikasi kontrak REST API & gRPC dengan Postman, Newman, Mocha & Chai, serta simulasi HTTP mock memakai Mockoon.',
+        's1.r3_k': 'Performance & Load',
+        's1.r3_v': 'Validasi beban dan stabilitas layanan backend menggunakan Gatling dan Apache JMeter sebelum rilis produksi.',
+        's1.r4_k': 'Sistem QA & CI/CD',
+        's1.r4_v': 'Quality gate di pipeline Jenkins, manajemen test case (Xray, AIO Test, Kiwi TCMS, Jira), validasi SQL/MySQL, dan alur QA berbantuan AI.',
+        's2.kicker': '02 · Perjalanan Karier',
+        's2.title': '11+ tahun di ekosistem fintech, pembayaran, & telekomunikasi',
+        's2.c1_d': 'Jan 2024 – Sekarang',
+        's2.c1_p': 'Membangun automation framework yang andal (Java & ekosistem QA modern) serta meningkatkan alur kerja kualitas developer.',
+        's2.c2_d': 'Jan 2022 – Okt 2023',
+        's2.c2_p': 'Automation backend & mobile (Android/iOS), load test Gatling, HTTP mock Mockoon, Xray & AIO Test, hingga peluncuran QRIS.',
+        's2.c3_d': 'Jan 2019 – Des 2021',
+        's2.c3_p': 'Memimpin squad QA (2020–2021), membangun automation API (Postman/Newman, Mocha & Chai), Appium Java, dan JMeter.',
+        's2.c4_d': 'Feb 2015 – Jan 2019',
+        's2.c4_p': 'Menjalankan BAU, regresi, test plan, serta koordinasi rilis produksi untuk B2B marketplace, pembayaran PrePaid, dan telekomunikasi.',
+        's2.edu1': 'S1 Teknik Informatika',
+        's2.edu1_d': '2023 – Sekarang',
+        's2.edu2': 'D3 Manajemen Informatika',
+        's3.kicker': '03 · Proyek Kerja & Side Projects',
+        's3.title': 'Pengalaman terpilih & sandbox latihan QA terbuka',
+        's3.desc': 'Klik baris pengalaman untuk melihat ruang lingkup & tools, atau langsung coba QA Playground dan Playwright Academy.',
+        'fc.tag': 'SOROTAN · PEMBAYARAN FINTECH',
+        'fc.title': 'Quality Engineering Tim MiMo (Money-In Money-Out) & Peluncuran QRIS',
+        'fc.desc': 'Tanggung jawab kualitas menyeluruh di Virgo mencakup backend API, mobile automation Android/iOS, HTTP mock dengan Mockoon, dan load testing Gatling menjelang rilis QRIS.',
+        'fc.m1_k': 'Cakupan',
+        'fc.m2_k': 'Performa',
+        'fc.m3_k': 'Isolasi',
+        'fc.m4_k': 'Rilis',
+        'pr.goto_s': 'Sistem test automation skala besar, framework Java & developer workflow berbantuan AI',
+        'pr.virgo_s': 'Automation backend & mobile, load testing Gatling, mocking Mockoon, Xray & AIO Test',
+        'pr.otto_s': 'Automation API (Postman/Newman, Mocha & Chai), Appium Java, Kiwi TCMS & JMeter',
+        'pr.early_s': 'B2B marketplace, platform pembayaran PrePaid, dan QA rilis BAU/regresi telekomunikasi',
+        'pr.details': 'Detail',
+        'st.pg_p': 'Sandbox latihan interaktif berisi 14 jurus UI (Arena) dan aplikasi e-commerce TokoQA lengkap dengan REST API, kontrak OpenAPI 3.1, dan API Lab.',
+        'st.ac_p': 'Kurikulum mandiri Playwright 17 modul dalam 4 fase — dari setup & locator hingga POM, API testing, CI/CD, dan AI/MCP (TypeScript & Python).',
+        'st.ac_btn': 'Buka Academy',
+        's3.arena_btn': 'Buka Arena',
+        's3.btn_app': 'Buka TokoQA',
+        's3.btn_api': 'API Lab',
+        's3.banner_btn': 'Panduan Persiapan',
+        's3.acc_t': 'Akun latihan TokoQA',
+        's3.acc_p': 'Data latihan disimpan per sesi login; admin melihat data pesanan semua customer. Jangan isi data pribadi asli.',
+        's3.th_proj': 'Proyek',
+        's3.th_after': 'Setelah login',
+        's3.acc_cust': 'Toko: belanja, checkout, Pesanan saya',
+        's3.acc_adm': 'Dashboard admin: proses pesanan, restock produk, CRUD kupon',
+        's3.acc_lock': 'Selalu ditolak 403 (test negatif)',
+        'b.kicker': '04 · Risiko Kualitas yang Dicegah',
+        'b.title': 'Pola kegagalan yang saya tangkap lewat pengujian otomatis',
+        'b.c1_t': 'Celah Batas Hak Akses (RBAC)',
+        'b.c1_p': 'Validasi role yang hanya ada di UI membuat endpoint admin rentan diakses token customer atau lintas akun.',
+        'b.c1_f': 'Assertion otomatis status 401/403 pada setiap route berhak akses khusus',
+        'b.c2_t': 'Edge Case Checkout, Stok & Kupon',
+        'b.c2_p': 'Race condition pengurangan stok, kupon kadaluarsa yang masih lolos, atau pembatalan pesanan gagal mengembalikan stok.',
+        'b.c2_f': 'Test lifecycle E2E memverifikasi selisih stok sebelum & sesudah batal',
+        'b.c3_t': 'Perubahan Kontrak & Payload API',
+        'b.c3_p': 'Perubahan diam-diam antara respons JSON backend dan frontend yang memicu TypeError di produksi.',
+        'b.c3_f': 'Validasi skema terhadap OpenAPI 3.1 + stub kontrak Mockoon',
+        'b.c4_t': 'Lonjakan Latensi Saat Trafik Puncak',
+        'b.c4_p': 'Endpoint lolos uji fungsional lokal namun melambat atau timeout saat trafik pembayaran konkuren meningkat.',
+        'b.c4_f': 'Benchmark beban Gatling & JMeter sebelum rilis dengan ambang SLO',
+        's4.kicker': '05 · Toolkit & Sertifikasi',
+        's4.title': 'Perangkat yang digunakan sehari-hari',
+        's4.g1': 'Automation & Bahasa',
+        's4.g2': 'API, Load & Data',
+        's4.g3': 'CI/CD, Manajemen & AI',
+        's4.cert_t': 'Lisensi & Sertifikasi',
+        's5.kicker': '06 · Kontak',
+        's5.title': 'Terbuka untuk kolaborasi QA & engineering',
+        's5.desc': 'Diskusi seputar test automation framework, developer workflow, AI untuk QA, atau kolaborasi proyek.',
+        's5.email': 'Kirim Email',
+        'back_top': 'Kembali ke atas',
+        'lite.chip': 'Terbuka untuk kolaborasi QA',
+        'lite.bio1': 'SDET yang fokus membangun automation framework yang maintainable, memperbaiki developer workflow, dan memanfaatkan AI untuk software quality engineering.',
+        'lite.to_full': 'Ingin detail lengkap? Lihat versi Full →',
+        'lite.how_t': 'Cara saya bekerja',
+        'lite.step1': '<span><strong>Pencegahan bug sejak awal</strong> — membangun sistem dan pagar kualitas, bukan sekadar mencari cacat di akhir.</span>',
+        'lite.step2': '<span><strong>Automation yang maintainable</strong> — framework bersih yang benar-benar dipakai dan mudah dirawat tim.</span>',
+        'lite.step3': '<span><strong>Workflow cepat &amp; berbantuan AI</strong> — menghilangkan kerja berulang agar tim fokus ke masalah kompleks.</span>',
+        'lite.exp_t': 'Pengalaman',
+        'lite.yr1': '2024 – sekarang',
+        'lite.sp_t': 'Side projects',
+        'lite.a0_s': 'Kurikulum 17 modul (playwright.tiyurlab.com)',
+        'lite.a1_t': 'Arena 14 Jurus',
+        'lite.a1_s': 'Brief, area latihan, & Script Playwright',
+        'lite.a2_s': 'Belanja, checkout, & dashboard admin',
+        'lite.a3_s': 'Kontrak OpenAPI 3.1 + uji endpoint interaktif',
+        'lite.tk_t': 'Toolkit & Sertifikasi',
+        'lite.cert_k': 'Sertifikasi',
+        'lite.lock_k': 'Terkunci (403)',
+        'lite.contact_t': 'Terbuka untuk kolaborasi QA',
+        'lite.foot': 'Mode Lite · Tema Light · tiyurlab.com',
+      },
+    });
+
+    // Resolve Academy links across tiyurlab.com vs localhost
+    if (window.PG?.academy) {
+      ['hero-academy-link', 'tile-academy-link', 'lite-academy-link', 'lite-ac-ico'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.href = window.PG.academy + '/';
+      });
+    }
+
+    // Project Detail Modal
+    const modal = document.getElementById('project-modal');
+    function openProject(key) {
+      const p = PROJECTS[key];
+      if (!p || !modal) return;
+      const lang = window.PG?.getLang?.() === 'id' ? 'id' : 'en';
+      document.getElementById('pm-date').textContent = p.date[lang];
+      document.getElementById('pm-title').textContent = p.title;
+      document.getElementById('pm-org').textContent = p.org;
+      document.getElementById('pm-bullets').innerHTML = p.bullets[lang].map((b) => `<li>${b}</li>`).join('');
+      document.getElementById('pm-tags').innerHTML = p.tags.map((t) => `<li>${t}</li>`).join('');
+      modal.showModal();
+    }
+    document.querySelectorAll('.prow[data-proj]').forEach((btn) =>
+      btn.addEventListener('click', () => openProject(btn.dataset.proj))
+    );
+    document.getElementById('pm-close')?.addEventListener('click', () => modal?.close());
+    modal?.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
+
+    // Scroll-reveal observer (Full mode)
+    const reveals = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) { en.target.classList.add('is-visible'); io.unobserve(en.target); }
+        });
+      }, { threshold: 0.08 });
+      reveals.forEach((el) => io.observe(el));
+    } else {
+      reveals.forEach((el) => el.classList.add('is-visible'));
+    }
+
+    // Live server health status
+    const statusEls = [document.getElementById('status'), document.getElementById('status-lite')].filter(Boolean);
+    let serverState = 'checking';
+    const renderStatus = () => {
+      const cls = serverState === 'on' ? 'status on' : serverState === 'off' ? 'status off' : 'status';
+      const txt = window.PG ? window.PG.t('status.' + serverState) : 'Server active';
+      statusEls.forEach((el) => { el.className = cls; el.textContent = txt; });
+    };
+    fetch('/api/health').then((r) => r.ok ? r.json() : Promise.reject())
+      .then(() => { serverState = 'on'; renderStatus(); })
+      .catch(() => { serverState = 'off'; renderStatus(); });
+    document.addEventListener('pg-lang-change', renderStatus);
+  </script>
+</body>
+</html>

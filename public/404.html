@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Page Not Found — QA Playground</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="/pg.css">
+  <style>
+    .nf-wrap { max-width: 560px; margin: 56px auto; text-align: center; padding: 36px 28px; }
+    .nf-code { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent-strong); background: var(--accent-soft); display: inline-block; padding: 4px 12px; border-radius: var(--pill); margin-bottom: 14px; }
+    .nf-wrap h1 { font-size: 28px; margin: 0 0 10px; }
+    .nf-wrap p { color: var(--ink-2); margin: 0 0 18px; }
+    .nf-acts { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <nav class="pg-bar" aria-label="Playground navigation" data-current=""></nav>
+  <script src="/pg-nav.js"></script>
+
+  <main class="container">
+    <section class="card raised nf-wrap">
+      <span class="nf-code">HTTP 404</span>
+      <h1 data-i18n="nf.h1">Page not found</h1>
+      <p data-i18n-html="nf.desc">The page you requested does not exist. Try opening <code>/arena.html</code>, <code>/login-toko.html</code>, or <code>/shop.html</code>.</p>
+      <div class="nf-acts">
+        <a class="btn" href="/playground.html" data-i18n="nf.pg">Go to Playground</a>
+        <a class="btn secondary" id="nf-ac" href="/academy/" data-i18n="nf.ac">Playwright Academy</a>
+        <a class="btn ghost" href="/" data-i18n="nf.home">Home</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    window.PG?.registerI18n({
+      en: {
+        'page.title': 'Page Not Found — QA Playground',
+        'nf.h1': 'Page not found',
+        'nf.desc': 'The page you requested does not exist. Try opening <code>/arena.html</code>, <code>/login-toko.html</code>, or <code>/shop.html</code>.',
+        'nf.pg': 'Go to Playground',
+        'nf.ac': 'Playwright Academy',
+        'nf.home': 'Home',
+      },
+      id: {
+        'page.title': 'Halaman Tidak Ditemukan — QA Playground',
+        'nf.h1': 'Halaman tidak ditemukan',
+        'nf.desc': 'Halaman yang kamu cari tidak tersedia. Coba buka <code>/arena.html</code>, <code>/login-toko.html</code>, atau <code>/shop.html</code>.',
+        'nf.pg': 'Ke Playground',
+        'nf.ac': 'Playwright Academy',
+        'nf.home': 'Beranda',
+      },
+    });
+    if (window.PG?.academy) {
+      const ac = document.getElementById('nf-ac');
+      if (ac) ac.href = window.PG.academy + '/';
+    }
+  </script>
+</body>
+</html>

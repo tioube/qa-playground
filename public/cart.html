@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Keranjang — TokoQA</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="pg.css">
+  <style>
+    .cart-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+    @media (max-width: 960px) { .cart-layout { grid-template-columns: 1fr; } }
+    .cart-layout > * { min-width: 0; }
+    .lines-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); overflow: hidden; }
+    .lines-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 13px 20px; background: var(--surface-2); font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+    .lines-head a { text-decoration: none; display: inline-flex; gap: 6px; align-items: center; }
+    .lines { list-style: none; margin: 0; padding: 0; }
+    .lines li { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 8px 18px; align-items: center; padding: 18px 20px; border-top: 1px solid var(--line); }
+    .lines .p-thumb { grid-row: span 2; border-radius: 16px; }
+    .lines .cat { font-size: 12.5px; color: var(--muted); }
+    .lines a { color: var(--ink); font-weight: 600; font-size: 16px; text-decoration: none; }
+    .lines a:hover { color: var(--accent-strong); text-decoration: underline; }
+    .lines .unit { font-size: 13px; color: var(--muted); }
+    .lines .subtotal { font-weight: 620; font-size: 16px; font-variant-numeric: tabular-nums; text-align: right; }
+    .lines .controls { grid-column: 2 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .summary { position: sticky; top: 96px; display: grid; gap: 4px; }
+    .summary h2 { font-size: 18px; margin-bottom: 8px; }
+    .sum-note { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
+    .perks-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--r-lg); }
+    .perks-strip div { display: flex; gap: 12px; align-items: center; min-width: 0; font-size: 13px; color: var(--muted); }
+    .perks-strip b { display: block; font-size: 14px; color: var(--ink); font-weight: 600; }
+    .perks-strip .ph { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-strong); vertical-align: 0; font-size: 17px; }
+    @media (max-width: 720px) { .perks-strip { grid-template-columns: 1fr; } .lines li { grid-template-columns: 64px minmax(0, 1fr) auto; } .lines .p-thumb { width: 64px !important; height: 64px !important; } }
+    .sum-line { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+    .sum-line span:first-child { color: var(--ink-2); }
+    .total-row { display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; border-top: 1px solid var(--line); margin: 10px 0 16px; font-variant-numeric: tabular-nums; }
+    .total-row strong { font-size: 26px; letter-spacing: -.03em; font-weight: 620; }
+    .summary button { width: 100%; min-height: 48px; }
+  </style>
+</head>
+<body>
+  <nav class="pg-bar" aria-label="Navigasi playground" data-current="toko"></nav>
+  <script src="pg-nav.js"></script>
+  <header id="app-header"></header>
+
+  <main class="container">
+    <div class="page-top">
+      <div><h1>Keranjang</h1><p class="muted">Atur jumlah barang, lalu lanjut ke checkout. Ongkir dihitung di langkah pengiriman.</p></div>
+      <button type="button" class="ghost" id="clear-btn" data-testid="clear-cart-btn" hidden><i class="ph ph-trash" aria-hidden="true"></i>Kosongkan keranjang</button>
+    </div>
+    <div id="cart-box"></div>
+  </main>
+  <div class="toast" role="status" id="toast"></div>
+
+  <script src="app-kit.js"></script>
+  <script src="toko.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const { rupiah, esc } = Kit;
+    let page, cats = {};
+
+    function render(cart) {
+      if (!cart) cart = { items: [], total: 0, totalQty: 0 };
+      const items = Array.isArray(cart.items) ? cart.items : (Array.isArray(cart) ? cart : []);
+      const totalQty = cart.totalQty ?? cart.totalItems ?? items.reduce((sum, i) => sum + (i.qty || i.quantity || 1), 0);
+      const total = cart.total ?? cart.totalPrice ?? items.reduce((sum, i) => sum + (i.subtotal || ((i.price || i.product?.price || 0) * (i.qty || i.quantity || 1))), 0);
+
+      page.header.setBadge('cart-count', totalQty);
+      $('#clear-btn').hidden = items.length === 0;
+      if (!items.length) {
+        $('#cart-box').innerHTML = Kit.view.empty({ icon: 'shopping-cart-simple', title: 'Keranjang masih kosong', text: 'Pilih produk di katalog, lalu tekan Tambah ke keranjang.', action: { label: 'Mulai belanja', href: 'shop.html' } });
+        return;
+      }
+      $('#cart-box').innerHTML = `<div class="cart-layout">
+        <div><div class="lines-card">
+        <div class="lines-head"><span>${items.length} produk · ${totalQty} barang</span><a href="shop.html"><i class="ph ph-arrow-left" aria-hidden="true"></i>Lanjut belanja</a></div>
+        <ul class="lines">${items.map((i) => {
+          const pid = i.productId ?? i.id ?? i.product?.id;
+          const name = i.name || i.product?.name || 'Produk';
+          const price = i.price ?? i.product?.price ?? 0;
+          const qty = i.qty ?? i.quantity ?? 1;
+          const subtotal = i.subtotal ?? (price * qty);
+          return `
+          <li data-testid="cart-item">
+            ${Toko.thumb(pid, 88)}
+            <span><span class="cat">${esc(cats[pid] || '')}</span><br><a href="product.html?id=${pid}">${esc(name)}</a><br><span class="unit">${rupiah(price)} per barang</span></span>
+            <span class="subtotal">${rupiah(subtotal)}</span>
+            <span class="controls">
+              <span class="qty-input">
+                <button type="button" data-step="-1" data-id="${pid}" data-qty="${qty}" aria-label="Kurangi jumlah ${esc(name)}" ${qty <= 1 ? 'disabled' : ''}><i class="ph ph-minus" aria-hidden="true"></i></button>
+                <input type="number" min="1" value="${qty}" data-id="${pid}" aria-label="Jumlah ${esc(name)}" inputmode="numeric">
+                <button type="button" data-step="1" data-id="${pid}" data-qty="${qty}" aria-label="Tambah jumlah ${esc(name)}"><i class="ph ph-plus" aria-hidden="true"></i></button>
+              </span>
+              <button class="danger" data-remove="${pid}" data-testid="remove-item-btn" aria-label="Hapus ${esc(name)}"><i class="ph ph-trash" aria-hidden="true"></i>Hapus</button>
+            </span>
+          </li>`;
+        }).join('')}</ul></div>
+        <div class="perks-strip">
+          <div><i class="ph ph-truck" aria-hidden="true"></i><span><b>Gratis ongkir Reguler</b>3 sampai 5 hari kerja, atau Express Rp 25.000</span></div>
+          <div><i class="ph ph-tag" aria-hidden="true"></i><span><b>Punya kode kupon?</b>Masukkan di langkah pembayaran</span></div>
+          <div><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i><span><b>Bisa dibatalkan</b>Selama status pesanan masih Baru</span></div>
+        </div></div>
+        <aside class="card raised summary" aria-label="Ringkasan belanja">
+          <h2>Ringkasan</h2>
+          <div class="sum-line"><span>Total barang</span><span>${totalQty}</span></div>
+          <div class="sum-line"><span>Ongkir</span><span>Dihitung saat checkout</span></div>
+          <div class="total-row"><span>Subtotal</span><strong data-testid="cart-total">${rupiah(total)}</strong></div>
+          <button type="button" id="checkout-btn" data-testid="checkout-btn">Checkout<i class="ph ph-arrow-right" aria-hidden="true"></i></button>
+          <p class="sum-note"><i class="ph ph-lock-simple" aria-hidden="true"></i>Alamat dan pembayaran diisi setelah ini</p>
+        </aside>
+      </div>`;
+    }
+
+    async function setQty(productId, qty) {
+      try { render(await Toko.api(`/api/cart/${encodeURIComponent(productId)}`, { method: 'PATCH', body: JSON.stringify({ qty }) })); }
+      catch (err) { Kit.toast(err.message); render(await Toko.api('/api/cart')); }
+    }
+
+    $('#cart-box').addEventListener('click', async (e) => {
+      if (e.target.closest('#checkout-btn')) { location.href = 'checkout.html'; return; }
+      const rm = e.target.closest('[data-remove]');
+      if (rm) return render(await Toko.api(`/api/cart/${encodeURIComponent(rm.dataset.remove)}`, { method: 'DELETE' }));
+      const st = e.target.closest('[data-step]');
+      if (st) setQty(st.dataset.id, Number(st.dataset.qty) + Number(st.dataset.step));
+    });
+    $('#cart-box').addEventListener('change', (e) => {
+      const input = e.target.closest('input[data-id]');
+      if (input) setQty(input.dataset.id, Math.max(1, Math.floor(Number(input.value) || 1)));
+    });
+    $('#clear-btn').addEventListener('click', async () => {
+      const ok = await Kit.confirm({ title: 'Kosongkan keranjang?', body: 'Semua barang di keranjang akan dikeluarkan.', confirmLabel: 'Kosongkan', danger: true });
+      if (!ok) return;
+      render(await Toko.api('/api/cart', { method: 'DELETE' }));
+      Kit.toast('Keranjang dikosongkan');
+    });
+
+    (async () => {
+      page = await Toko.customerPage('keranjang');
+      await Kit.load($('#cart-box'), async () => {
+        const [prodRes, cart] = await Promise.all([Toko.api('/api/products'), Toko.api('/api/cart')]);
+        const prodList = Array.isArray(prodRes) ? prodRes : (prodRes?.data || prodRes?.products || []);
+        cats = Object.fromEntries(prodList.map((p) => [p.id ?? p.productId, p.category || '']));
+        render(cart);
+      });
+    })();
+  </script>
+</body>
+</html>
