@@ -5,7 +5,8 @@ export const DEFAULT_JWT_SECRET = 'qa-playground-jwt-super-secret-key-2026';
 
 export function getJwtSecret(c) {
   // Cloudflare Workers provides env in c.env, Node.js in process.env
-  return c?.env?.JWT_SECRET || process.env.JWT_SECRET || DEFAULT_JWT_SECRET;
+  const nodeSecret = typeof process !== 'undefined' ? process.env?.JWT_SECRET : undefined;
+  return c?.env?.JWT_SECRET || nodeSecret || DEFAULT_JWT_SECRET;
 }
 
 /**

@@ -118,8 +118,14 @@ app.get('/api', (c) => {
   });
 });
 
-// 404 Handler
-app.notFound((c) => {
+// 404 Handler (serve custom 404.html for browser routes on Workers, JSON for /api/*)
+app.notFound(async (c) => {
+  if (!c.req.path.startsWith('/api/') && c.env?.ASSETS) {
+    const res = await c.env.ASSETS.fetch(new Request(new URL('/404.html', c.req.url)));
+    if (res.ok) {
+      return new Response(res.body, { status: 404, headers: res.headers });
+    }
+  }
   return c.json(
     {
       error: 'Endpoint tidak ditemukan',

@@ -1,17 +1,34 @@
 name = "qa-playground"
 main = "worker.js"
 compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
 
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/", "/playground", "/m/*", "/cheatsheet", "/playwright", "/academy", "/mulai", "/persiapan", "/api/*", "/download/*"]
+not_found_handling = "404-page"
+run_worker_first = [
+  "/",
+  "/playground",
+  "/m/*",
+  "/cheatsheet",
+  "/playwright",
+  "/academy",
+  "/mulai",
+  "/mulai.html",
+  "/persiapan",
+  "/api/*",
+  "/download/*"
+]
 
 [vars]
 ENVIRONMENT = "production"
-JWT_SECRET = "qa-playground-jwt-super-secret-key-2026"
 
-# Custom Domains (bind all 3 in Cloudflare Workers Dashboard -> Settings -> Domains & Routes):
+[observability]
+enabled = true
+
+# Custom Domains (bind later in Cloudflare Workers Dashboard -> Settings -> Domains & Routes):
 #   - tiyurlab.com             (Main SDET Portfolio + Entry Hub)
 #   - playground.tiyurlab.com  (Dedicated QA Playground: Arena 14 Jurus, TokoQA, API Spec, API Lab)
 #   - playwright.tiyurlab.com  (Playwright Academy: 17 Modules + Cheatsheet)

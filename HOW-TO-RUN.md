@@ -101,26 +101,46 @@ Untuk memverifikasi kehandalan seluruh sistem (unit test, RBAC, proteksi token J
 npm test
 ```
 
-*Seluruh 59 test cases akan berjalan dan menghasilkan laporan status pass/fail.*
+*Seluruh 63 test cases akan berjalan dan menghasilkan laporan status pass/fail.*
 
 ---
 
-## ☁️ 7. Cara Deploy ke Cloudflare (Masa Depan)
+## ☁️ 7. Deploy ke Cloudflare Workers (Tier Gratis `*.workers.dev` & GitHub Actions)
 
-Aplikasi ini sudah 100% *Cloudflare Ready* (menggunakan Hono, Web Standard Request/Response, dan `wrangler.toml`).
+Aplikasi ini sudah siap di-deploy ke **Cloudflare Workers + Static Assets (Free Tier)** menggunakan domain gratis `https://qa-playground.<subdomain>.workers.dev`.
 
-Ketika Anda ingin merilisnya ke internet melalui Cloudflare:
+### A. Deploy via GitHub Actions (Manual Trigger — Direkomendasikan)
+Workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) tidak auto-deploy saat push; push/PR hanya menjalankan test + dry-run. Deploy hanya berjalan saat Anda menekan **Run workflow**.
 
-1. **Login ke Cloudflare via CLI (sekali saja)**:
-   ```bash
-   npx wrangler login
-   ```
+1. **Siapkan Secrets di GitHub**:
+   Buka `Settings → Secrets and variables → Actions → Repository secrets`, tambahkan:
+   - `CLOUDFLARE_API_TOKEN` (dibuat dari Cloudflare Dashboard → Profile → API Tokens → template **Edit Cloudflare Workers**)
+   - `CLOUDFLARE_ACCOUNT_ID` (dari Cloudflare Dashboard → Workers & Pages → Account Details)
+   - *(Opsional, di tab Variables)* `PROD_URL` = `https://qa-playground.<subdomain>.workers.dev` untuk smoke test `/api/health`.
+2. **Jalankan Deploy Manual**:
+   Buka tab **Actions** → pilih **Deploy to Cloudflare Workers** → klik **Run workflow** → pilih branch `main` → **Run workflow**.
+3. **Set `JWT_SECRET` Produksi (sekali setelah deploy pertama)**:
+   Di Cloudflare Dashboard → **Workers & Pages → `qa-playground` → Settings → Variables and Secrets → Add** (Type: `Secret`, Name: `JWT_SECRET`, Value: string acak 32+ karakter).
 
-2. **Deploy Aplikasi**:
-   ```bash
-   npm run deploy
-   ```
-   *Wrangler akan otomatis mem-bundle backend (`worker.js`) dan meng-upload seluruh frontend statis dari folder `public/` ke Cloudflare Edge Network.*
+### B. Deploy atau Rollback via CLI Lokal
+```bash
+# Uji lokal di runtime Cloudflare Workers
+npm run dev:cf
+
+# Validasi bundle tanpa deploy
+npm run deploy:dry
+
+# Login & deploy manual dari laptop
+npx wrangler login
+npx wrangler secret put JWT_SECRET
+npm run deploy
+
+# Rollback ke versi sebelumnya
+npx wrangler rollback
+```
+
+### C. Upgrade ke Custom Domain (`tiyurlab.com`) Nanti
+Saat domain sudah tersedia di Cloudflare, cukup buka **Workers & Pages → `qa-playground` → Settings → Domains & Routes → Add Custom Domain** dan tambahkan `tiyurlab.com`, `playground.tiyurlab.com`, dan `playwright.tiyurlab.com` (tanpa perlu ubah kode).
 
 ---
 

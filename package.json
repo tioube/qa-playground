@@ -7,8 +7,13 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "dev:cf": "wrangler dev",
     "test": "node --test test/**/*.test.js",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "deploy:dry": "wrangler deploy --dry-run"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "keywords": [
     "qa",
@@ -23,5 +28,8 @@
   "dependencies": {
     "@hono/node-server": "^1.13.8",
     "hono": "^4.7.2"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
   }
 }
