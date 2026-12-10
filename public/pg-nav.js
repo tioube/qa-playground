@@ -192,7 +192,8 @@
     document.addEventListener('DOMContentLoaded', () => toAcademy(document));
     new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && (n.matches?.('a[href^="/#"], a[href="/"], a[href^="/m/"], a[href^="/mulai"], a[href^="/cheatsheet"]') ? toAcademy(n.parentNode) : toAcademy(n))))).observe(document.documentElement, { childList: true, subtree: true });
   }
-  const nav = document.currentScript.previousElementSibling;
+  const prevEl = document.currentScript.previousElementSibling;
+  const nav = prevEl && prevEl.classList.contains('pg-bar') ? prevEl : null;
   const cur = nav ? nav.dataset.current : '';
   const link = ([key, href, label, icon]) => `<a href="${href}"${key === cur ? ' aria-current="page"' : ''}><i class="ph ph-${icon}" aria-hidden="true"></i><span data-i18n="nav.${key}">${t('nav.' + key, label)}</span></a>`;
   if (nav) {
